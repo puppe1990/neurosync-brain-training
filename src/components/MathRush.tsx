@@ -11,6 +11,7 @@ import { audio } from '../lib/audio'
 import {
   createMathQuestion,
   createSeededRandom,
+  DUEL_LEVEL,
   getMathRushSeconds,
   type RandomSource,
 } from '../lib/mathQuestions'
@@ -27,6 +28,7 @@ interface MathRushProps {
   ) => void
   isDaily?: boolean
   seed?: number
+  duelSeed?: number
 }
 
 export default function MathRush({
@@ -36,26 +38,36 @@ export default function MathRush({
   onFinish,
   isDaily,
   seed,
+  duelSeed,
 }: MathRushProps) {
+  const isDuel = typeof duelSeed === 'number'
+  const seedValue = isDuel ? duelSeed : seed
   const [question, setQuestion] = useState<{ text: string; answer: number } | null>(null)
   const [userInput, setUserInput] = useState('')
   const [solvedCount, setSolvedCount] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [streak, setStreak] = useState(0)
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
+  const [adaptiveLevel, setAdaptiveLevel] = useState(() =>
+    isDuel ? DUEL_LEVEL : initialAdaptiveLevel,
+  )
 
-  const rngRef = useRef<RandomSource>(seed ? createSeededRandom(seed) : Math.random)
+  const rngRef = useRef<RandomSource>(
+    typeof seedValue === 'number' ? createSeededRandom(seedValue) : Math.random,
+  )
 
-  const [timeLeft, setTimeLeft] = useState(() => getMathRushSeconds(difficulty, Boolean(isDaily)))
+  const [timeLeft, setTimeLeft] = useState(() =>
+    isDuel ? 60 : getMathRushSeconds(difficulty, Boolean(isDaily)),
+  )
   const [startTime] = useState(Date.now())
   const finishedRef = useRef(false)
 
   const generateQuestion = useCallback(
     (levelOverride?: number) => {
-      setQuestion(createMathQuestion(levelOverride ?? adaptiveLevel, rngRef.current))
+      const level = isDuel ? DUEL_LEVEL : (levelOverride ?? adaptiveLevel)
+      setQuestion(createMathQuestion(level, rngRef.current))
       setUserInput('')
     },
-    [adaptiveLevel],
+    [adaptiveLevel, isDuel],
   )
 
   useEffect(() => {
@@ -97,7 +109,7 @@ export default function MathRush({
         setStreak(nextStreak)
 
         let nextLv = adaptiveLevel
-        if (nextStreak % 3 === 0) {
+        if (!isDuel && nextStreak % 3 === 0) {
           nextLv = Math.min(20, adaptiveLevel + 1)
           setAdaptiveLevel(nextLv)
         }
@@ -114,13 +126,13 @@ export default function MathRush({
               setUserInput('')
               setMistakes((m) => m + 1)
               setStreak(0)
-              setAdaptiveLevel((lv) => Math.max(1, lv - 1))
+              if (!isDuel) setAdaptiveLevel((lv) => Math.max(1, lv - 1))
             }
           }, 150)
         }
       }
     },
-    [question, streak, adaptiveLevel, generateQuestion, onLiveProgress],
+    [question, streak, adaptiveLevel, generateQuestion, onLiveProgress, isDuel],
   )
 
   useEffect(() => {
@@ -155,11 +167,17 @@ export default function MathRush({
               Desafio Diário
             </div>
           )}
+          {isDuel && (
+            <div className="text-[10px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+              <IconMap.Zap size={10} />
+              Duelo 1v1
+            </div>
+          )}
         </div>
 
         <div className="bg-brand-gold border-4 border-black px-3 py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
-            Adaptativo
+            {isDuel ? 'Duelo' : 'Adaptativo'}
           </span>
           <span className="font-black text-base tabular-nums">Nv. {adaptiveLevel}</span>
         </div>

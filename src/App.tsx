@@ -44,13 +44,15 @@ import CognitiveRadar from './components/CognitiveRadar'
 import CalibrationModal from './components/CalibrationModal'
 import ProfileConfigModal from './components/ProfileConfigModal'
 import RankingModal, { type RankingTab } from './components/RankingModal'
+import DuelView from './components/DuelView'
 import AchievementToast, { ToastAchievementItem } from './components/AchievementToast'
 import PbsEvolutionChart from './components/PbsEvolutionChart'
 import TimeAttack from './components/TimeAttack'
 import { audio } from './lib/audio'
+import { readDuelInviteCode } from './lib/duelApi'
 import { syncPlayerStats } from './lib/rankingsApi'
 
-type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS'
+type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS' | 'DUEL'
 
 const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
   { id: 'ADAPTIVE', label: 'ADAPTATIVO' },
@@ -61,7 +63,8 @@ const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
 ]
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<View>('MENU')
+  const [duelInviteCode] = useState(() => readDuelInviteCode(window.location.search))
+  const [currentView, setCurrentView] = useState<View>(() => (duelInviteCode ? 'DUEL' : 'MENU'))
   const [selectedPuzzle, setSelectedPuzzle] = useState<PuzzleConfig | null>(null)
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('ADAPTIVE')
   const [lastResult, setLastResult] = useState<PuzzleResult | null>(null)
@@ -713,32 +716,61 @@ export default function App() {
                   )
                 })()}
 
-                <motion.div
-                  variants={{
-                    initial: { opacity: 0, y: 24, scale: 0.98 },
-                    animate: { opacity: 1, y: 0, scale: 1 },
-                    exit: { opacity: 0, y: 16, transition: { duration: 0.18 } },
-                  }}
-                  className="sm:col-span-2 bg-gray-900 border-4 border-black p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-center gap-4 shadow-[8px_8px_0px_0px_rgba(249,115,22,0.45)]"
-                >
-                  <div className="flex flex-col text-center sm:text-left">
-                    <span className="text-brand-orange font-black uppercase text-sm">
-                      Circuito Adaptativo · 3 Jogos
-                    </span>
-                    <h4 className="text-white text-2xl sm:text-3xl font-black tracking-tight uppercase italic">
-                      Copa Bio-Sensorial
-                    </h4>
-                    <p className="text-gray-300 text-xs font-bold mt-1">
-                      Treina suas áreas menos desenvolvidas em sequência para equilibrar o PBS.
-                    </p>
-                  </div>
-                  <button
-                    onClick={startCircuit}
-                    className="bg-white border-4 border-black px-7 py-3 rounded-2xl font-black text-lg hover:bg-brand-orange hover:text-white transition-colors whitespace-nowrap shrink-0"
+                <div className="sm:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <motion.div
+                    variants={{
+                      initial: { opacity: 0, y: 24, scale: 0.98 },
+                      animate: { opacity: 1, y: 0, scale: 1 },
+                      exit: { opacity: 0, y: 16, transition: { duration: 0.18 } },
+                    }}
+                    className="bg-gray-900 border-4 border-black p-6 rounded-3xl flex flex-col justify-between items-start gap-4 shadow-[8px_8px_0px_0px_rgba(249,115,22,0.45)]"
                   >
-                    JOGAR CIRCUITO
-                  </button>
-                </motion.div>
+                    <div className="flex flex-col text-left">
+                      <span className="text-brand-orange font-black uppercase text-sm">
+                        Circuito Adaptativo · 3 Jogos
+                      </span>
+                      <h4 className="text-white text-2xl sm:text-3xl font-black tracking-tight uppercase italic">
+                        Copa Bio-Sensorial
+                      </h4>
+                      <p className="text-gray-300 text-xs font-bold mt-1">
+                        Treina suas áreas menos desenvolvidas em sequência para equilibrar o PBS.
+                      </p>
+                    </div>
+                    <button
+                      onClick={startCircuit}
+                      className="w-full bg-white border-4 border-black px-6 py-3 rounded-2xl font-black text-base hover:bg-brand-orange hover:text-white transition-colors"
+                    >
+                      JOGAR CIRCUITO
+                    </button>
+                  </motion.div>
+
+                  <motion.div
+                    variants={{
+                      initial: { opacity: 0, y: 24, scale: 0.98 },
+                      animate: { opacity: 1, y: 0, scale: 1 },
+                      exit: { opacity: 0, y: 16, transition: { duration: 0.18 } },
+                    }}
+                    className="bg-brand-blue border-4 border-black p-6 rounded-3xl flex flex-col justify-between items-start gap-4 shadow-[8px_8px_0px_0px_rgba(250,204,21,0.7)]"
+                  >
+                    <div className="flex flex-col text-left">
+                      <span className="text-brand-gold font-black uppercase text-sm">
+                        Multiplayer · 1v1 · 60s
+                      </span>
+                      <h4 className="text-white text-2xl sm:text-3xl font-black tracking-tight uppercase italic">
+                        Duelo de Cálculo
+                      </h4>
+                      <p className="text-blue-100 text-xs font-bold mt-1">
+                        Desafie um amigo na mesma sequência de contas: quem fizer mais pontos vence.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setCurrentView('DUEL')}
+                      className="w-full bg-brand-gold text-black border-4 border-black px-6 py-3 rounded-2xl font-black text-base hover:bg-white transition-colors"
+                    >
+                      CRIAR OU ENTRAR
+                    </button>
+                  </motion.div>
+                </div>
               </div>
             </motion.div>
           )}
@@ -892,6 +924,18 @@ export default function App() {
                 )}
               </AnimatePresence>
             </motion.div>
+          )}
+
+          {currentView === 'DUEL' && (
+            <DuelView
+              key="duel"
+              stats={stats}
+              initialCode={duelInviteCode}
+              onExit={() => {
+                if (duelInviteCode) window.history.replaceState({}, '', window.location.pathname)
+                setCurrentView('MENU')
+              }}
+            />
           )}
 
           {currentView === 'TRAINING' && selectedPuzzle && (
@@ -1441,7 +1485,10 @@ export default function App() {
 
       {/* Footer */}
       <footer className="mt-12 max-w-5xl mx-auto w-full flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t-4 border-black/10">
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
+          <button onClick={() => setCurrentView('DUEL')} className="brutalist-button">
+            Duelo 1v1
+          </button>
           <button onClick={() => setRankingModalTab('public')} className="brutalist-button">
             Ranking
           </button>

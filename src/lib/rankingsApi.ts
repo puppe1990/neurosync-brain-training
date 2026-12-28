@@ -176,6 +176,18 @@ function putRemoteSnapshot(
   })
 }
 
+export async function ensurePlayerIdentity(
+  profile: UserProfile,
+  deps: SyncDeps = {},
+): Promise<PlayerIdentity> {
+  const storage = deps.storage ?? localStorage
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const existing = readIdentity(storage)
+  if (existing) return existing
+  const created = await registerRemotePlayer(profile, fetchImpl)
+  return writeIdentity(created, storage)
+}
+
 export async function syncPlayerStats(
   stats: UserStats,
   deps: SyncDeps = {},
@@ -183,11 +195,7 @@ export async function syncPlayerStats(
   const storage = deps.storage ?? localStorage
   const fetchImpl = deps.fetchImpl ?? fetch
   const payload = buildSnapshotPayload(stats)
-  let identity = readIdentity(storage)
-
-  if (!identity) {
-    identity = writeIdentity(await registerRemotePlayer(payload.profile, fetchImpl), storage)
-  }
+  let identity = await ensurePlayerIdentity(payload.profile, { storage, fetchImpl })
 
   let response = await putRemoteSnapshot(identity, payload, fetchImpl)
   if (response.status === 401) {

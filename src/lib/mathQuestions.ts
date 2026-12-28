@@ -12,6 +12,10 @@ export interface MathQuestion {
 
 export type RandomSource = () => number
 
+// Both duel players answer the same fixed-level sequence, so neither gets
+// harder or easier questions based on their own adaptive progress.
+export const DUEL_LEVEL = 6
+
 /**
  * Deterministic LCG so the daily challenge draws the same arithmetic sequence
  * for every player on the same calendar day.
