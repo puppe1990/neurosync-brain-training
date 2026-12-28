@@ -6,8 +6,8 @@
 
 <p align="center">
   Treinamento cognitivo no navegador com Peak Brain Score (0–1000), 7 jogos mentais,
-  nível adaptativo em tempo real e comparação por faixa etária. Instalável como app e
-  funciona offline.
+  nível adaptativo em tempo real, ranking público em SQLite e comparação por faixa etária.
+  Instalável como app e funciona offline.
 </p>
 
 <p align="center">
@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/PWA-instal%C3%A1vel%20e%20offline-2563EB?style=flat-square" alt="PWA instalável e offline" />
   <img src="https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-6-2563EB?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 6" />
+  <img src="https://img.shields.io/badge/SQLite-Express%205-2563EB?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite + Express 5" />
   <img src="https://img.shields.io/badge/Bun-1.4-2563EB?style=flat-square&logo=bun&logoColor=white" alt="Bun 1.4" />
 </p>
 
@@ -28,9 +29,9 @@
 | :---------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/screenshots/menu.png" width="195" alt="Tela inicial com Peak Brain Score, desafio diário e as 6 áreas cognitivas" /> | <img src="docs/screenshots/games.png" width="195" alt="Grade de jogos cognitivos com PBS e nível adaptativo por jogo" /> | <img src="docs/screenshots/game.png" width="195" alt="Desafio diário de Cálculo Rápido com cronômetro e teclado numérico" /> | <img src="docs/screenshots/stats.png" width="195" alt="Neuro Perfil com PBS geral, comparação etária e sessões" /> |
 
-|                                                Radar e comparação por faixa                                                 |                                                    Ranking e patentes                                                     |
-| :-------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/screenshots/radar.png" width="260" alt="Radar das 6 categorias cognitivas contra a média da faixa etária" /> | <img src="docs/screenshots/ranking.png" width="260" alt="Modal de ranking com PBS, média da faixa e patentes por jogo" /> |
+|                                                Radar e comparação por faixa                                                 |                                                                         Ranking público (SQLite)                                                                         |
+| :-------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/radar.png" width="260" alt="Radar das 6 categorias cognitivas contra a média da faixa etária" /> | <img src="docs/screenshots/ranking-publico.png" width="520" alt="Modal de ranking público com o topo do ranking Geral em SQLite e a linha do jogador local destacada" /> |
 
 ## Recursos
 
@@ -41,16 +42,18 @@
 - **Calibração inicial** — perfil rápido + 3 testes (aritmética, memória e Stroop) que definem o nível adaptativo de partida.
 - **Copa Bio-Sensorial** — circuito adaptativo de 3 jogos escolhidos pelas áreas com menor PBS.
 - **Neuro Perfil** — KPIs, curva de evolução do PBS (por dia ou sessão, 7/30 dias ou tudo, filtro por jogo), radar das 6 categorias contra a média da faixa etária, patentes por jogo, 9 conquistas, histórico e exportação de relatório em PDF.
-- **Comparação por faixa** — referências sintéticas por faixa etária e escolaridade, percentil estimado e patentes de Recruta Neural a Grão-Mestre.
+- **Ranking público em SQLite** — ranking Geral e por jogo (top 25), filtro por faixa etária, sua posição fixada mesmo fora do top 25 e destaque "VOCÊ". Os resultados sincronizam sozinhos depois de cada mudança no perfil/partida.
+- **Comparação por faixa** — referências sintéticas por faixa etária e escolaridade, percentil estimado e patentes de Recruta Neural a Grão-Mestre, na aba "Comparar Faixa".
+- **Privacidade** — o ranking público mostra só nome, faixa etária e PBS. O interruptor **"Aparecer no ranking público"** no Config (ligado por padrão) tira o jogador das listas sem apagar o progresso.
+- **Sem conta e sem senha** — perfil, PBS, sessões e conquistas ficam no `localStorage` (`neurosync_stats`) como cópia local; um token anônimo do aparelho (`neurosync_identity`) autentica a sincronização com o servidor. Offline continua jogando e sincroniza quando a conexão volta.
 - **Som sintetizado** — efeitos e trilha (calma/upbeat) via Web Audio API, sem arquivos de áudio; botão para ligar/desligar.
-- **Perfil configurável** — nome, faixa etária, escolaridade, área de atuação, foco e reset do histórico.
-- **PWA offline** — instalável na tela inicial, abre em modo standalone em retrato e funciona sem internet depois da primeira visita.
-- **100% local** — perfil, PBS, sessões, conquistas e sequência ficam no `localStorage` (`neurosync_stats`); não há conta, backend nem chamadas de API.
+- **PWA offline** — instalável na tela inicial, abre em modo standalone em retrato e funciona sem internet depois da primeira visita; chamadas `/api/*` vão direto para a rede.
 
 ## Stack
 
 - React 19, TypeScript 6, Vite 8 e Tailwind CSS 4
 - Motion (`motion/react`), lucide-react e jsPDF (carregado sob demanda na exportação do PDF)
+- Express 5 + SQLite em arquivo via `@libsql/client` (servidor e API no mesmo processo Node)
 - Inter e Space Grotesk via Google Fonts
 - Som em Web Audio API
 - Bun 1.4, ESLint 10, Prettier 3, Husky + lint-staged e GitHub Actions
@@ -66,58 +69,119 @@ bun install
 bun run dev
 ```
 
-Abre em `http://localhost:3000`.
+`bun run dev` sobe o servidor Express em `http://localhost:8787` (banco em `data/neurosync.sqlite`) e o Vite em `http://localhost:3000` com proxy de `/api`. Para rodar só um deles: `bun run dev:api` ou `bun run dev:web`.
 
-| Comando                           | O que faz                                      |
-| --------------------------------- | ---------------------------------------------- |
-| `bun run dev`                     | Servidor de desenvolvimento do Vite            |
-| `bun run build`                   | Gera o build estático em `dist/`               |
-| `bun run preview`                 | Serve o build de produção localmente           |
-| `bun run test`                    | Roda os testes (`bun test`)                    |
-| `bun run lint` / `lint:fix`       | ESLint com `--max-warnings 0`                  |
-| `bun run typecheck`               | `tsc --noEmit` em modo estrito                 |
-| `bun run format` / `format:check` | Prettier                                       |
-| `bun run ci`                      | `format:check` + `lint` + `typecheck` + `test` |
-| `bun run clean`                   | Remove `dist/`                                 |
+Para simular produção localmente:
+
+```bash
+bun run build
+PORT=8787 DATABASE_PATH=data/neurosync.sqlite bun run start
+# abre http://localhost:8787 (Express serve a API e o dist/)
+```
+
+| Comando                           | O que faz                                           |
+| --------------------------------- | --------------------------------------------------- |
+| `bun run dev`                     | Express (`:8787`) + Vite (`:3000`) com proxy `/api` |
+| `bun run dev:api` / `dev:web`     | Só a API (`node --watch`) ou só o Vite              |
+| `bun run build`                   | Gera o build estático em `dist/`                    |
+| `bun run start`                   | Servidor de produção (API + `dist/` + SQLite)       |
+| `bun run preview`                 | Serve somente o `dist/` pelo Vite (sem API)         |
+| `bun run test`                    | Roda os testes (`bun test`)                         |
+| `bun run lint` / `lint:fix`       | ESLint com `--max-warnings 0`                       |
+| `bun run typecheck`               | `tsc --noEmit` em modo estrito                      |
+| `bun run format` / `format:check` | Prettier                                            |
+| `bun run ci`                      | `format:check` + `lint` + `typecheck` + `test`      |
+| `bun run clean`                   | Remove `dist/`                                      |
+
+Variáveis de ambiente (veja `.env.example`):
+
+- `PORT` — porta do Express (padrão local `8787`; a Cleat injeta a porta em produção).
+- `DATABASE_PATH` — caminho do SQLite (padrão local `data/neurosync.sqlite`; em produção `/opt/neurosync-brain-training/data/neurosync.sqlite`).
+
+## API e banco
+
+O Express serve `/api/v1/*` e o `dist/` no mesmo processo. O banco fica em um arquivo SQLite (`PRAGMA journal_mode = WAL`, `foreign_keys = ON`) com três tabelas em [`schema.sql`](schema.sql):
+
+- `players` — identidade anônima (`id`, hash SHA-256 do token), perfil, visibilidade (`public_ranking`), PBS geral, streak e contagem de sessões.
+- `game_ratings` — PBS, melhor PBS, nível adaptativo e partidas jogadas por jogo (`puzzle_id`).
+- `sessions` — últimas 100 sessões enviadas pelo aparelho (uma linha por partida).
+
+| Método | Rota                 | Descrição                                                                                                                                                                  |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/health`     | `{ ok: true, database: "sqlite" }`                                                                                                                                         |
+| `POST` | `/api/v1/players`    | Registra um aparelho (`id` + token exibido uma única vez; só o hash fica no banco)                                                                                         |
+| `GET`  | `/api/v1/players/me` | Lê o snapshot salvo do jogador autenticado (`Authorization: Bearer <token>`)                                                                                               |
+| `PUT`  | `/api/v1/players/me` | Envia o snapshot atual (perfil, PBS, ratings por jogo e até 100 sessões); valores são normalizados e limitados no servidor                                                 |
+| `GET`  | `/api/v1/rankings`   | Ranking público: `board=overall` ou id de um jogo, `ageGroup` opcional, `limit` (1–100, padrão 25), `playerId` opcional para devolver `me` com a posição mesmo fora do top |
+
+Regras dos rankings:
+
+- Só entram jogadores com pelo menos uma sessão concluída (`sessions_count > 0` no Geral; `games_played > 0` no jogo) e com `publicRanking` ligado.
+- Ordem do Geral: PBS geral, depois sessões, depois id. No jogo: PBS do jogo, melhor PBS, partidas, id.
+- `GET /api/v1/rankings?playerId=...` devolve `entries` (top `limit`), `total` e `me` (a posição do jogador, mesmo que esteja fora do top).
+- O formulário de perfil (`Config`) controla `publicRanking`; ao desligar, o jogador some das listas mas o snapshot continua salvo no SQLite.
+- Escritas passam por rate limit por IP (180 requisições/minuto), body limit de 256 kB, validação de enums/faixas e token obrigatório.
 
 ## Testes e qualidade
 
-`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e 50 testes em 3 arquivos:
+`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **82 testes em 8 arquivos**:
 
-- `src/lib/pbs.test.ts` — PBS por sessão e por jogo, PBS geral, notas por categoria, patentes, benchmarks por faixa etária, percentil, níveis adaptativos, conquistas e persistência/migração do `localStorage`.
-- `src/lib/mathQuestions.test.ts` — gerador de contas do Cálculo Rápido (soma, subtração, multiplicação, divisão exata, expressões de duas etapas), RNG com semente do desafio diário e tempos por dificuldade.
+- `src/lib/pbs.test.ts` — PBS por sessão e por jogo, PBS geral, notas por categoria, patentes, benchmarks por faixa etária, percentil, níveis adaptativos, conquistas e persistência/migração do `localStorage` (incluindo `publicRanking` padrão).
+- `src/lib/mathQuestions.test.ts` — gerador de contas do Cálculo Rápido (soma, subtração, multiplicação, divisão exata, expressões de duas etapas), RNG com semente e tempos por dificuldade.
 - `src/lib/shapeGrid.test.ts` — rotação de grades da Rotação Mental e garantia de que rodadas "diferentes" nunca sejam cópias rotacionadas do alvo.
+- `src/lib/rankingsApi.test.ts` — snapshot enviado à API, identidade no `localStorage`, registro no primeiro sync, re-registro em 401, sync sem registrar de novo e montagem/erro das consultas de ranking.
+- `server/rankings.test.js` — 12 testes de integração com SQLite em arquivo temporário e HTTP real: registro/token, auth, normalização e clamps, sessões deduplicadas, ordenação e desempates do ranking Geral e por jogo, filtro de faixa etária, jogador oculto/zerado, reset de estatísticas, persistência entre reinícios do servidor, health e 404.
+- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx` e `ProfileConfigModal.test.tsx` — testes de componente com Testing Library + happy-dom: carregamento, destaque "VOCÊ", troca de jogo, filtro de faixa, posição fora do top 25, estados vazio/erro/retry, abas Público/Faixa, fechar e o interruptor de visibilidade no perfil.
 
-A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~140 kB gzip.
+A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~143 kB gzip.
 
 O hook de `pre-commit` (Husky + lint-staged) roda ESLint/Prettier nos arquivos alterados e a suíte inteira. O workflow [`ci.yml`](.github/workflows/ci.yml) roda o mesmo gate e o build no GitHub Actions a cada push e pull request para `main`, com Node 22 e Bun 1.4.5.
 
 ## PWA, ícones e OG
 
 - `public/manifest.webmanifest` — nome, cores, modo `standalone`, orientação retrato e ícones.
-- `public/sw.js` — precache do app shell e assets (lista gerada no build pelo plugin `pwa-precache-manifest` do `vite.config.ts`) e fallback offline em navegações.
+- `public/sw.js` — precache do app shell e assets (lista gerada no build pelo plugin `pwa-precache-manifest` do `vite.config.ts`), fallback offline em navegações e bypass total de `/api/*`.
 - `public/favicon.svg` → `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` gerados por `bash scripts/render-icons.sh` (`rsvg-convert`).
 - `public/og.jpg` (1200×630) — fonte em `scripts/og.html` com screenshot real do app em `scripts/og-phone.png`.
 
 ## Estrutura
 
 ```text
+server/
+  index.js          Express + estáticos + boot do SQLite
+  app.js            rotas /api/v1, auth por token, erro JSON e no-store
+  rankingsStore.js  SQLite via @libsql/client: players, game_ratings, sessions e consultas de ranking
+  validate.js       normalização/clamps do perfil, snapshot, board, faixa e limite
+  rateLimit.js      limite simples em memória por IP
+  constants.js      enums compartilhados pelo servidor
 src/
-  components/   jogos (MathRush, GridMemory, StroopTest, ShapeStack, PatternPursuit, NeuralReact, TimeAttack),
-                modais (calibração, ranking, perfil, tutorial, conquistas) e gráficos (radar, evolução do PBS)
-  lib/          pbs.ts, mathQuestions.ts, shapeGrid.ts, audio.ts, pdfExport.ts e testes de pbs/math/shape
-  types.ts      tipos, catálogo de jogos e tutoriais
-  icons.ts      mapa de ícones lucide-react
-  App.tsx       navegação, estado, persistência e fluxo das sessões
-  main.tsx      entrada + registro do service worker em produção
-  index.css     Tailwind, tema e classes brutalistas
-public/         manifest, sw.js, ícones, favicon.svg e og.jpg
-scripts/        render-icons.sh, og.html e og-phone.png
-docs/screenshots/  prints usados no README
+  components/       jogos, modais (ranking público/faixa, calibração, perfil, tutorial, conquistas),
+                    gráficos (radar, evolução do PBS) e testes de componente
+  lib/              pbs.ts, mathQuestions.ts, shapeGrid.ts, rankingsApi.ts, audio.ts, pdfExport.ts e testes
+  types.ts          tipos, catálogo de jogos, opções de perfil e tutoriais
+  icons.ts          mapa de ícones lucide-react
+  App.tsx           navegação, estado, persistência local e sincronização em background
+  main.tsx          entrada + registro do service worker em produção
+  index.css         Tailwind, tema e classes brutalistas
+schema.sql          tabelas SQLite (players, game_ratings, sessions)
+public/             manifest, sw.js, ícones, favicon.svg e og.jpg
+scripts/            render-icons.sh, og.html e og-phone.png
+docs/screenshots/   prints usados no README
+.cleat_deploy/      deploy.json (runtime node + litestream)
 ```
 
 ## Deploy
 
 No ar em **https://neurosync-brain-training.sites.gestaobem.com**.
 
-É um site estático: `bun run build` gera `dist/` e o conteúdo é publicado na Cleat (app `neurosync-brain-training`, runtime static, server `gestaobem-cx43`). Restage local: `cleat drop dist --app neurosync-brain-training`.
+App `neurosync-brain-training` (Cleat id 385) no servidor `gestaobem-cx43`, runtime **node** (porta 4372), com build `bun run build`, start `node server/index.js` e addon **litestream** apontando para `DATABASE_PATH=/opt/neurosync-brain-training/data/neurosync.sqlite`.
+
+```bash
+# deploy manual pela Cleat (lê .cleat_deploy/deploy.json)
+cleat deploy neurosync-brain-training --ref main --watch
+
+# ou via MCP
+cleat__deploy app=neurosync-brain-training ref=main
+```
+
+O banco fica fora do release (`/opt/neurosync-brain-training/data/neurosync.sqlite`), então cada deploy preserva os jogadores e rankings; o Litestream replica o arquivo SQLite automaticamente.
