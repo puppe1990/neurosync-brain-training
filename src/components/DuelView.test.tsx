@@ -56,6 +56,8 @@ const { default: DuelView } = await import('./DuelView')
 
 const originalFetch = globalThis.fetch
 const originalEventSource = globalThis.EventSource
+const originalShare = Object.getOwnPropertyDescriptor(navigator, 'share')
+const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 class FakeEventSource {
   static instances: FakeEventSource[] = []
@@ -212,6 +214,9 @@ afterEach(() => {
     globalThis.EventSource = originalEventSource
   }
   localStorage.clear()
+  if (originalShare) Object.defineProperty(navigator, 'share', originalShare)
+  else delete (navigator as unknown as { share?: unknown }).share
+  if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard)
 })
 
 test('DuelView lobby creates a room, shows code/link and waits for the guest', async () => {
@@ -604,4 +609,58 @@ test('DuelView keeps the pending result and offers retry when submit fails', asy
   fireEvent.click(screen.getByRole('button', { name: /Reenviar resultado/ }))
   await waitFor(() => assert.ok(screen.getByText('Você venceu!')))
   assert.equal(submitAttempts, 2)
+})
+
+test('DuelView shares the invite through navigator.share when available', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  mockFetch((url) => {
+    if (url === '/api/v1/duels') return jsonResponse({ room: makeRoom() }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+  const shareCalls: Array<{ title?: string; text?: string; url?: string }> = []
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: async (data: { title?: string; text?: string; url?: string }) => {
+      shareCalls.push(data)
+    },
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+
+  fireEvent.click(screen.getByRole('button', { name: /Compartilhar convite/ }))
+
+  await waitFor(() => assert.equal(shareCalls.length, 1))
+  assert.equal(shareCalls[0].title, 'Matheus te desafiou no NeuroSync')
+  assert.match(shareCalls[0].text ?? '', /sala ABC234/)
+  assert.equal(shareCalls[0].url, `${window.location.origin}/?duelo=ABC234`)
+})
+
+test('DuelView falls back to copying the invite when Web Share is unavailable', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  mockFetch((url) => {
+    if (url === '/api/v1/duels') return jsonResponse({ room: makeRoom() }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+  Object.defineProperty(navigator, 'share', { configurable: true, value: undefined })
+  const copied: string[] = []
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        copied.push(text)
+      },
+    },
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+
+  fireEvent.click(screen.getByRole('button', { name: /Compartilhar convite/ }))
+
+  await waitFor(() => assert.equal(copied.length, 1))
+  assert.equal(copied[0], `${window.location.origin}/?duelo=ABC234`)
+  await waitFor(() => assert.ok(screen.getAllByText('Link copiado!').length >= 1))
 })

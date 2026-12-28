@@ -372,6 +372,31 @@ export default function DuelView({
     }
   }
 
+  async function shareInvite() {
+    if (!room) return
+    const link = shareLinkFor(room.code)
+    const shareData = {
+      title: `${room.host.name} te desafiou no NeuroSync`,
+      text: `Duelo 1v1 em tempo real de Cálculo Rápido (60s). Entre na sala ${room.code} e jogue agora.`,
+      url: link,
+    }
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(shareData)
+        return
+      } catch (shareError) {
+        if (shareError instanceof Error && shareError.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError(`Copie o link manualmente: ${link}`)
+    }
+  }
+
   const shareLink = room ? shareLinkFor(room.code) : ''
   const iWon = room?.status === 'finished' && room.winnerPlayerId === myPlayerId
   const headline =
@@ -582,6 +607,15 @@ export default function DuelView({
                 </span>
                 <p className="text-[11px] sm:text-xs font-bold break-all">{shareLink}</p>
               </div>
+
+              <button
+                type="button"
+                onClick={() => void shareInvite()}
+                className="w-full min-h-12 bg-brand-blue text-white border-4 border-black rounded-xl sm:rounded-2xl py-3 px-4 font-black uppercase text-xs sm:text-sm shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] inline-flex items-center justify-center gap-2 mb-4 sm:mb-5"
+              >
+                <IconMap.Share2 size={17} />
+                Compartilhar convite
+              </button>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-5">
                 <PlayerSlot

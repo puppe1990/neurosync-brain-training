@@ -40,6 +40,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Home,
+  Share2,
 } from 'lucide-react'
 
 export const IconMap = {
@@ -79,6 +80,7 @@ export const IconMap = {
   ArrowLeft,
   ArrowRight,
   Home,
+  Share2,
 }
 
 export type IconName = keyof typeof IconMap

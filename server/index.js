@@ -1,8 +1,8 @@
-import express from 'express'
 import { existsSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { createApp } from './app.js'
 import { createRankingsStore, resolveDatabasePath } from './rankingsStore.js'
+import { registerSiteRoutes } from './siteRoutes.js'
 
 const port = Number(process.env.PORT || 8787)
 const host = process.env.HOST || '0.0.0.0'
@@ -12,23 +12,7 @@ const distDir = resolve(process.cwd(), 'dist')
 const store = createRankingsStore({ databasePath })
 await store.init()
 const app = createApp({ store })
-
-if (existsSync(distDir)) {
-  app.use(
-    express.static(distDir, {
-      index: false,
-      maxAge: '1h',
-      setHeaders(res, filePath) {
-        if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache')
-        }
-      },
-    }),
-  )
-  app.get(/^(?!\/api\/).*/, (_req, res) => {
-    res.sendFile(join(distDir, 'index.html'))
-  })
-}
+if (existsSync(distDir)) registerSiteRoutes(app, { distDir, store })
 
 const server = app.listen(port, host, () => {
   console.log(`[neurosync] listening on http://${host}:${port} · sqlite ${databasePath}`)
