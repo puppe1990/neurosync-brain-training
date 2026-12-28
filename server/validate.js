@@ -157,3 +157,13 @@ export function normalizePlayerId(raw) {
   const id = cleanText(raw, 64)
   return id || null
 }
+
+export function normalizeDuelResult(raw) {
+  if (!isRecord(raw)) throw new ValidationError('corpo do resultado deve ser um objeto JSON')
+  return {
+    score: clampInteger(raw.score, 0, 1_000_000),
+    accuracy: clampNumber(raw.accuracy, 0, 1),
+    sessionPbs: clampInteger(raw.sessionPbs, 0, 1000),
+    timeSpentMs: clampInteger(raw.timeSpentMs, 0, 600_000),
+  }
+}

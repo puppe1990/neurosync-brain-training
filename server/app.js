@@ -1,9 +1,12 @@
 import express from 'express'
+import { DuelError } from './errors.js'
+import { normalizeDuelCode } from './duelRules.js'
 import { createRateLimiter } from './rateLimit.js'
 import {
   ValidationError,
   normalizeAgeGroup,
   normalizeBoard,
+  normalizeDuelResult,
   normalizeLimit,
   normalizePlayerId,
   normalizeSnapshot,
@@ -35,6 +38,10 @@ function apiErrorHandler(error, _req, res, _next) {
   if (res.headersSent) return
   if (error instanceof ValidationError) {
     res.status(400).json({ error: error.message })
+    return
+  }
+  if (error instanceof DuelError) {
+    res.status(error.status).json({ error: error.message })
     return
   }
   if (error?.type === 'entity.too.large') {
@@ -83,6 +90,40 @@ function registerRankingRoutes(app, store) {
   })
 }
 
+function duelCodeOrNotFound(rawCode) {
+  const code = normalizeDuelCode(rawCode)
+  if (!code) throw new DuelError(404, `sala não encontrada: ${rawCode}`)
+  return code
+}
+
+function registerDuelRoutes(app, store, requirePlayer) {
+  app.post('/api/v1/duels', requirePlayer, async (req, res) => {
+    const gameId = typeof req.body?.gameId === 'string' ? req.body.gameId : 'math-rush'
+    const room = await store.createDuel({ hostPlayerId: req.player.id, gameId })
+    res.status(201).json({ room })
+  })
+
+  app.get('/api/v1/duels/:code', async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const room = await store.getDuel(code)
+    if (!room) throw new DuelError(404, `sala não encontrada: ${req.params.code}`)
+    res.json({ room })
+  })
+
+  app.post('/api/v1/duels/:code/join', requirePlayer, async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const room = await store.joinDuel(code, req.player.id)
+    res.json({ room })
+  })
+
+  app.post('/api/v1/duels/:code/result', requirePlayer, async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const result = normalizeDuelResult(req.body)
+    const room = await store.submitDuelResult(code, req.player.id, result)
+    res.json({ room })
+  })
+}
+
 export function createApp({ store }) {
   const app = express()
   app.disable('x-powered-by')
@@ -98,6 +139,7 @@ export function createApp({ store }) {
   const requirePlayer = createPlayerAuth(store)
   registerPlayerRoutes(app, store, requirePlayer)
   registerRankingRoutes(app, store)
+  registerDuelRoutes(app, store, requirePlayer)
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'rota de API não encontrada' })

@@ -52,3 +52,28 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_sessions_player
   ON sessions (player_id, played_at DESC);
+
+CREATE TABLE IF NOT EXISTS duel_rooms (
+  code TEXT PRIMARY KEY,
+  game_id TEXT NOT NULL,
+  seed INTEGER NOT NULL,
+  duration_seconds INTEGER NOT NULL,
+  host_player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  guest_player_id TEXT REFERENCES players (id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_duel_rooms_expires
+  ON duel_rooms (expires_at);
+
+CREATE TABLE IF NOT EXISTS duel_results (
+  code TEXT NOT NULL REFERENCES duel_rooms (code) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  score INTEGER NOT NULL,
+  accuracy REAL NOT NULL,
+  session_pbs INTEGER NOT NULL,
+  time_spent_ms INTEGER NOT NULL,
+  finished_at TEXT NOT NULL,
+  PRIMARY KEY (code, player_id)
+);
