@@ -29,9 +29,9 @@
 | :---------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/screenshots/menu.png" width="195" alt="Tela inicial com Peak Brain Score, desafio diário e as 6 áreas cognitivas" /> | <img src="docs/screenshots/games.png" width="195" alt="Grade de jogos cognitivos com PBS e nível adaptativo por jogo" /> | <img src="docs/screenshots/game.png" width="195" alt="Desafio diário de Cálculo Rápido com cronômetro e teclado numérico" /> | <img src="docs/screenshots/stats.png" width="195" alt="Neuro Perfil com PBS geral, comparação etária e sessões" /> |
 
-|                                                          Duelo 1v1 (sala)                                                           |                                                       Radar cognitivo                                                       |                                                                         Ranking público (SQLite)                                                                         |
-| :---------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
-| <img src="docs/screenshots/duel.png" width="220" alt="Sala de duelo multiplayer com código, link de convite e os dois jogadores" /> | <img src="docs/screenshots/radar.png" width="220" alt="Radar das 6 categorias cognitivas contra a média da faixa etária" /> | <img src="docs/screenshots/ranking-publico.png" width="460" alt="Modal de ranking público com o topo do ranking Geral em SQLite e a linha do jogador local destacada" /> |
+|                                                                  Duelo 1v1 (sala)                                                                   |                                                       Radar cognitivo                                                       |                                                                         Ranking público (SQLite)                                                                         |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/duel.png" width="220" alt="Duelo multiplayer em tempo real com placar ao vivo de acertos e pontos dos dois jogadores" /> | <img src="docs/screenshots/radar.png" width="220" alt="Radar das 6 categorias cognitivas contra a média da faixa etária" /> | <img src="docs/screenshots/ranking-publico.png" width="460" alt="Modal de ranking público com o topo do ranking Geral em SQLite e a linha do jogador local destacada" /> |
 
 ## Recursos
 
@@ -43,7 +43,7 @@
 - **Copa Bio-Sensorial** — circuito adaptativo de 3 jogos escolhidos pelas áreas com menor PBS.
 - **Neuro Perfil** — KPIs, curva de evolução do PBS (por dia ou sessão, 7/30 dias ou tudo, filtro por jogo), radar das 6 categorias contra a média da faixa etária, patentes por jogo, 9 conquistas, histórico e exportação de relatório em PDF.
 - **Ranking público em SQLite** — ranking Geral e por jogo (top 25), filtro por faixa etária, sua posição fixada mesmo fora do top 25 e destaque "VOCÊ". Os resultados sincronizam sozinhos depois de cada mudança no perfil/partida.
-- **Multiplayer 1v1 — Duelo de Cálculo Rápido** — crie uma sala com código de 6 letras (sem 0/O/1/I) ou abra um link `?duelo=CODIGO`; os dois jogadores recebem a mesma sequência de contas (seed e nível 6 fixos) e 60 segundos. O resultado sai por PBS da partida, com desempate por precisão, pontos e tempo; a sala atualiza a cada 2s, mostra os dois placares, destaca quem venceu/empatou e oferece revanche. Cada sala expira em 2 horas e aceita no máximo 2 jogadores.
+- **Multiplayer 1v1 em tempo real — Duelo de Cálculo Rápido** — crie uma sala com código de 6 letras (sem 0/O/1/I) ou abra um link `?duelo=CODIGO`. Quando o adversário entra (push via SSE), os dois liberam **Iniciar duelo**: uma contagem sincronizada de 3s usa o relógio do servidor e começa a mesma sequência de contas (seed e nível 6 fixos) para os dois por 60s. Cada acerto/erro envia o progresso e o placar ao vivo do adversário (acertos e pontos) chega por SSE; o resultado final também é empurrado na hora, com vitória por PBS e desempate por precisão, pontos e tempo, revanche e empate. Tem atualização de segurança a cada 10s, sala expira em 2h e aceita no máximo 2 jogadores.
 - **Comparação por faixa** — referências sintéticas por faixa etária e escolaridade, percentil estimado e patentes de Recruta Neural a Grão-Mestre, na aba "Comparar Faixa".
 - **Privacidade** — o ranking público mostra só nome, faixa etária e PBS. O interruptor **"Aparecer no ranking público"** no Config (ligado por padrão) tira o jogador das listas sem apagar o progresso.
 - **Sem conta e sem senha** — perfil, PBS, sessões e conquistas ficam no `localStorage` (`neurosync_stats`) como cópia local; um token anônimo do aparelho (`neurosync_identity`) autentica a sincronização e os duelos. Offline continua jogando e sincroniza quando a conexão volta.
@@ -102,25 +102,29 @@ Variáveis de ambiente (veja `.env.example`):
 
 ## API e banco
 
-O Express serve `/api/v1/*` e o `dist/` no mesmo processo. O banco fica em um arquivo SQLite (`PRAGMA journal_mode = WAL`, `foreign_keys = ON`) com cinco tabelas em [`schema.sql`](schema.sql):
+O Express serve `/api/v1/*` e o `dist/` no mesmo processo. O banco fica em um arquivo SQLite (`PRAGMA journal_mode = WAL`, `foreign_keys = ON`) com seis tabelas em [`schema.sql`](schema.sql):
 
 - `players` — identidade anônima (`id`, hash SHA-256 do token), perfil, visibilidade (`public_ranking`), PBS geral, streak e contagem de sessões.
 - `game_ratings` — PBS, melhor PBS, nível adaptativo e partidas jogadas por jogo (`puzzle_id`).
 - `sessions` — últimas 100 sessões enviadas pelo aparelho (uma linha por partida).
-- `duel_rooms` — salas multiplayer (`code`, `game_id`, `seed`, `duration_seconds`, `host_player_id`, `guest_player_id`, `created_at`, `expires_at`).
+- `duel_rooms` — salas multiplayer (`code`, `game_id`, `seed`, `duration_seconds`, `host_player_id`, `guest_player_id`, `created_at`, `expires_at`, `started_at`).
+- `duel_progress` — placar ao vivo de cada jogador na sala (`solved`, `mistakes`, `score`, `updated_at`); chave primária `(code, player_id)`.
 - `duel_results` — resultado de cada jogador na sala (`score`, `accuracy`, `session_pbs`, `time_spent_ms`, `finished_at`); chave primária `(code, player_id)`.
 
-| Método | Rota                         | Descrição                                                                                                                                                                  |
-| ------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/v1/health`             | `{ ok: true, database: "sqlite" }`                                                                                                                                         |
-| `POST` | `/api/v1/players`            | Registra um aparelho (`id` + token exibido uma única vez; só o hash fica no banco)                                                                                         |
-| `GET`  | `/api/v1/players/me`         | Lê o snapshot salvo do jogador autenticado (`Authorization: Bearer <token>`)                                                                                               |
-| `PUT`  | `/api/v1/players/me`         | Envia o snapshot atual (perfil, PBS, ratings por jogo e até 100 sessões); valores são normalizados e limitados no servidor                                                 |
-| `GET`  | `/api/v1/rankings`           | Ranking público: `board=overall` ou id de um jogo, `ageGroup` opcional, `limit` (1–100, padrão 25), `playerId` opcional para devolver `me` com a posição mesmo fora do top |
-| `POST` | `/api/v1/duels`              | Cria sala de duelo (auth Bearer); body `{ "gameId": "math-rush" }`; retorna código, seed e sala em `waiting`                                                               |
-| `GET`  | `/api/v1/duels/:code`        | Lê a sala (pública): `waiting`/`ready`/`finished`/`expired`, jogadores, resultados, `winnerPlayerId` e `isDraw`                                                            |
-| `POST` | `/api/v1/duels/:code/join`   | Entra como convidado (auth Bearer); idempotente para o mesmo convidado; 409 para o host, sala cheia ou encerrada                                                           |
-| `POST` | `/api/v1/duels/:code/result` | Envia o resultado do jogador (auth Bearer; somente host/convidado; uma vez por jogador); body `{ score, accuracy, sessionPbs, timeSpentMs }`                               |
+| Método | Rota                           | Descrição                                                                                                                                                                  |
+| ------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/health`               | `{ ok: true, database: "sqlite" }`                                                                                                                                         |
+| `POST` | `/api/v1/players`              | Registra um aparelho (`id` + token exibido uma única vez; só o hash fica no banco)                                                                                         |
+| `GET`  | `/api/v1/players/me`           | Lê o snapshot salvo do jogador autenticado (`Authorization: Bearer <token>`)                                                                                               |
+| `PUT`  | `/api/v1/players/me`           | Envia o snapshot atual (perfil, PBS, ratings por jogo e até 100 sessões); valores são normalizados e limitados no servidor                                                 |
+| `GET`  | `/api/v1/rankings`             | Ranking público: `board=overall` ou id de um jogo, `ageGroup` opcional, `limit` (1–100, padrão 25), `playerId` opcional para devolver `me` com a posição mesmo fora do top |
+| `POST` | `/api/v1/duels`                | Cria sala de duelo (auth Bearer); body `{ "gameId": "math-rush" }`; retorna código, seed e sala em `waiting`                                                               |
+| `GET`  | `/api/v1/duels/:code`          | Lê a sala (pública): `waiting`/`ready`/`starting`/`playing`/`finished`/`expired`, jogadores, progresso ao vivo, resultados, `winnerPlayerId`, `isDraw` e `serverNow`       |
+| `POST` | `/api/v1/duels/:code/join`     | Entra como convidado (auth Bearer); idempotente para o mesmo convidado; 409 para o host, sala cheia ou encerrada                                                           |
+| `POST` | `/api/v1/duels/:code/start`    | Inicia a contagem sincronizada (auth Bearer, host ou convidado; exige convidado presente); idempotente; retorna `startedAt = serverNow + 3s`                               |
+| `POST` | `/api/v1/duels/:code/progress` | Envia o placar ao vivo (auth Bearer, host ou convidado; body `{ solved, mistakes, score }` clampado); 409 antes do início ou depois de encerrado                           |
+| `GET`  | `/api/v1/duels/:code/events`   | **SSE** (`text/event-stream`): envia `event: room` inicial e a cada join/start/progress/result; heartbeat `: ping` a cada 15s                                              |
+| `POST` | `/api/v1/duels/:code/result`   | Envia o resultado do jogador (auth Bearer; somente host/convidado; uma vez por jogador); body `{ score, accuracy, sessionPbs, timeSpentMs }`                               |
 
 Regras dos rankings:
 
@@ -132,26 +136,29 @@ Regras dos rankings:
 
 Regras dos duelos:
 
-- O código tem 6 caracteres do alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`; a sala nasce `waiting` (só host), vira `ready` quando o convidado entra e `finished` quando os dois resultados chegam. Sem terminar, expira em 2 horas (`expired`).
+- O código tem 6 caracteres do alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`; a sala nasce `waiting` (só host), vira `ready` quando o convidado entra, `starting` durante a contagem de 3s, `playing` depois de `startedAt`, `finished` quando os dois resultados chegam e `expired` após 2h sem terminar.
+- `POST /start` pode ser chamado pelo host ou pelo convidado (o primeiro inicia; o segundo recebe o mesmo `startedAt`), mas exige os dois na sala. A contagem usa `startedAt - serverNow`, então relógios diferentes nos celulares não dessincronizam o início.
+- `POST /progress` aceita apenas participantes, depois de `startedAt` e antes dos dois resultados; valores são clampados (`solved`/`mistakes` até 10.000, `score` até 1.000.000). O progresso é persistido em `duel_progress` e serve para reconexão.
+- `GET /events` é o canal em tempo real (SSE): a primeira mensagem traz a sala inteira e cada mutação (join, start, progress, result) publica `event: room` para todos conectados ao mesmo código; se o SSE cair, o cliente re-reconecta e o `DuelView` ainda faz fallback de leitura a cada 10s.
 - Só host e convidado enviam resultado; um resultado por jogador; entradas fora disso recebem 403/409/410. Os valores são limitados no servidor (`score` até 1.000.000, `accuracy` 0–1, `sessionPbs` 0–1000, `timeSpentMs` até 600.000).
 - Vitória: maior `sessionPbs`; empate vai para maior `accuracy`, depois maior `score`, depois menor `timeSpentMs`; persistindo, `isDraw: true` e `winnerPlayerId: null`.
-- O Cálculo Rápido do duelo usa nível 6 fixo e o mesmo RNG semeado para os dois jogadores, garantindo a mesma sequência de contas em 60 segundos.
-- Ao criar uma sala nova, salas expiradas são removidas do SQLite (resultados caem junto por chave estrangeira).
+- O Cálculo Rápido do duelo usa nível 6 fixo e o mesmo RNG semeado para os dois jogadores, garantindo a mesma sequência de contas em 60 segundos; `MathRush` reporta `onDuelProgress` a cada acerto/erro.
+- Ao criar uma sala nova, salas expiradas são removidas do SQLite (progresso e resultados caem junto por chave estrangeira); `started_at` é adicionado por migração automática em bancos já existentes.
 
 ## Testes e qualidade
 
-`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **113 testes em 12 arquivos**:
+`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **126 testes em 12 arquivos**:
 
 - `src/lib/pbs.test.ts` — PBS por sessão e por jogo, PBS geral, notas por categoria, patentes, benchmarks por faixa etária, percentil, níveis adaptativos, conquistas e persistência/migração do `localStorage` (incluindo `publicRanking` padrão).
 - `src/lib/mathQuestions.test.ts` — gerador de contas do Cálculo Rápido (soma, subtração, multiplicação, divisão exata, expressões de duas etapas), RNG com semente e tempos por dificuldade.
 - `src/lib/shapeGrid.test.ts` — rotação de grades da Rotação Mental e garantia de que rodadas "diferentes" nunca sejam cópias rotacionadas do alvo.
 - `src/lib/rankingsApi.test.ts` — snapshot enviado à API, identidade no `localStorage`, registro no primeiro sync, re-registro em 401, sync sem registrar de novo e montagem/erro das consultas de ranking.
-- `src/lib/duelApi.test.ts` — 10 testes do cliente multiplayer: criação/entrada com identidade e Bearer, normalização de código, erros do servidor, envio de resultado e leitura de `?duelo=CODIGO`.
+- `src/lib/duelApi.test.ts` — 16 testes do cliente multiplayer: criação/entrada com identidade e Bearer, normalização de código, erros do servidor, início sincronizado, envio de progresso, envio de resultado, leitura de `?duelo=CODIGO` e assinatura SSE (`subscribeDuelEvents`, com EventSource falso e fallback sem EventSource).
 - `server/rankings.test.js` — 12 testes de integração com SQLite em arquivo temporário e HTTP real: registro/token, auth, normalização e clamps, sessões deduplicadas, ordenação e desempates do ranking Geral e por jogo, filtro de faixa etária, jogador oculto/zerado, reset de estatísticas, persistência entre reinícios do servidor, health e 404.
-- `server/duels.test.js` — 11 testes de integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), envio de resultados e vitória, membership/uma vez por jogador, clamps, desempates (PBS → precisão → pontos → tempo → empate), expiração (410) e limpeza de salas velhas.
-- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 19 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, partida com stub de jogo e PBS calculado, espera + atualização para derrota, empate/revanche, retry de envio, e modo duelo do MathRush com nível 6 e sequência semeada idêntica.
+- `server/duels.test.js` — 15 testes de integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), início com contagem de 3s/idempotência/bloqueio sem convidado/403, progresso ao vivo (validação, clamps, persistência, 409 antes/depois), envio de resultados e vitória, membership/uma vez por jogador, desempates (PBS → precisão → pontos → tempo → empate), expiração (410), limpeza de salas velhas e **SSE real** (evento inicial + push de join, start e progress).
+- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 24 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, contagem sincronizada, partida com stub de jogo e PBS calculado, envio/retry de resultado, progresso ao vivo + SSE do adversário e final via SSE, espera + atualização para derrota, empate/revanche, e modo duelo do MathRush com nível 6, sequência semeada idêntica e relato de progresso.
 
-A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~149 kB gzip.
+A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~150 kB gzip.
 
 O hook de `pre-commit` (Husky + lint-staged) roda ESLint/Prettier nos arquivos alterados e a suíte inteira. O workflow [`ci.yml`](.github/workflows/ci.yml) roda o mesmo gate e o build no GitHub Actions a cada push e pull request para `main`, com Node 22 e Bun 1.4.5.
 
@@ -168,22 +175,23 @@ O hook de `pre-commit` (Husky + lint-staged) roda ESLint/Prettier nos arquivos a
 server/
   index.js          Express + estáticos + boot do SQLite
   app.js            rotas /api/v1, auth por token, erro JSON e no-store
-  rankingsStore.js  SQLite via @libsql/client: players, game_ratings, sessions, duel_rooms, duel_results
-  duelRules.js      código de sala, TTL e cálculo de vencedor do duelo
+  rankingsStore.js  SQLite via @libsql/client: players, game_ratings, sessions, duel_rooms, duel_progress, duel_results
+  duelEvents.js     pub/sub em memória das salas para o stream SSE
+  duelRules.js      código de sala, TTL, contagem e cálculo de vencedor do duelo
   errors.js         erros HTTP de domínio do duelo
-  validate.js       normalização/clamps do perfil, snapshot, board, faixa, limite e resultado de duelo
+  validate.js       normalização/clamps do perfil, snapshot, board, faixa, limite, progresso e resultado de duelo
   rateLimit.js      limite simples em memória por IP
   constants.js      enums compartilhados pelo servidor
 src/
   components/       jogos, modais (ranking público/faixa, calibração, perfil, tutorial, conquistas),
                     DuelView (multiplayer), gráficos (radar, evolução do PBS) e testes de componente
-  lib/              pbs.ts, mathQuestions.ts, shapeGrid.ts, rankingsApi.ts, duelApi.ts, audio.ts, pdfExport.ts e testes
+  lib/              pbs.ts, mathQuestions.ts, shapeGrid.ts, rankingsApi.ts, duelApi.ts (SSE), audio.ts, pdfExport.ts e testes
   types.ts          tipos, catálogo de jogos, opções de perfil e tutoriais
   icons.ts          mapa de ícones lucide-react
   App.tsx           navegação, estado, persistência local e sincronização em background
   main.tsx          entrada + registro do service worker em produção
   index.css         Tailwind, tema e classes brutalistas
-schema.sql          tabelas SQLite (players, game_ratings, sessions, duel_rooms, duel_results)
+schema.sql          tabelas SQLite (players, game_ratings, sessions, duel_rooms, duel_progress, duel_results)
 public/             manifest, sw.js, ícones, favicon.svg e og.jpg
 scripts/            render-icons.sh, og.html e og-phone.png
 docs/screenshots/   prints usados no README
@@ -204,4 +212,4 @@ cleat deploy neurosync-brain-training --ref main --watch
 cleat__deploy app=neurosync-brain-training ref=main
 ```
 
-O banco fica fora do release (`/opt/neurosync-brain-training/data/neurosync.sqlite`), então cada deploy preserva os jogadores, rankings e duelos; o Litestream replica o arquivo SQLite automaticamente. As tabelas novas (`CREATE TABLE IF NOT EXISTS`) entram sozinhas no primeiro boot após o deploy.
+O banco fica fora do release (`/opt/neurosync-brain-training/data/neurosync.sqlite`), então cada deploy preserva os jogadores, rankings e duelos; o Litestream replica o arquivo SQLite automaticamente. Tabelas novas (`CREATE TABLE IF NOT EXISTS`) entram sozinhas no primeiro boot após o deploy e a coluna `duel_rooms.started_at` é adicionada por migração automática no boot.
