@@ -6,9 +6,11 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import {
-  AgeGroup,
+  AGE_GROUP_OPTIONS,
   COGNITIVE_CATEGORIES,
+  EDUCATION_OPTIONS,
   EducationLevel,
+  OCCUPATION_OPTIONS,
   OccupationArea,
   UserProfile,
 } from '../types'
@@ -20,18 +22,6 @@ interface ProfileConfigModalProps {
   onResetAll: () => void
   onClose: () => void
 }
-
-const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+']
-const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata']
-const OCCUPATIONS: OccupationArea[] = [
-  'Tecnologia',
-  'Saúde',
-  'Educação',
-  'Negócios',
-  'Artes & Design',
-  'Estudante',
-  'Outro',
-]
 
 export default function ProfileConfigModal({
   profile,
@@ -76,7 +66,7 @@ export default function ProfileConfigModal({
           <div>
             <label className="block text-xs font-black uppercase mb-1">Faixa Etária</label>
             <div className="grid grid-cols-5 gap-2">
-              {AGE_GROUPS.map((age) => (
+              {AGE_GROUP_OPTIONS.map((age) => (
                 <button
                   key={age}
                   type="button"
@@ -101,7 +91,7 @@ export default function ProfileConfigModal({
                 }
                 className="w-full border-4 border-black rounded-xl px-3 py-2 font-bold bg-white text-sm"
               >
-                {EDUCATIONS.map((edu) => (
+                {EDUCATION_OPTIONS.map((edu) => (
                   <option key={edu} value={edu}>
                     {edu}
                   </option>
@@ -117,7 +107,7 @@ export default function ProfileConfigModal({
                 }
                 className="w-full border-4 border-black rounded-xl px-3 py-2 font-bold bg-white text-sm"
               >
-                {OCCUPATIONS.map((occ) => (
+                {OCCUPATION_OPTIONS.map((occ) => (
                   <option key={occ} value={occ}>
                     {occ}
                   </option>
@@ -143,6 +133,35 @@ export default function ProfileConfigModal({
               ))}
             </div>
           </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={draft.publicRanking}
+            onClick={() => setDraft({ ...draft, publicRanking: !draft.publicRanking })}
+            className="w-full flex items-center justify-between gap-4 border-4 border-black rounded-2xl p-4 text-left bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+          >
+            <div>
+              <span className="block text-xs font-black uppercase">
+                Aparecer no ranking público
+              </span>
+              <span className="block text-[11px] font-bold text-gray-600 mt-0.5 leading-snug">
+                Nome, faixa etária e PBS ficam visíveis para todos. Desligue para treinar só no seu
+                aparelho.
+              </span>
+            </div>
+            <span
+              className={`w-14 h-8 shrink-0 border-4 border-black rounded-full p-0.5 transition-colors ${
+                draft.publicRanking ? 'bg-brand-green' : 'bg-gray-200'
+              }`}
+            >
+              <span
+                className={`block w-6 h-6 bg-white border-2 border-black rounded-full transition-transform ${
+                  draft.publicRanking ? 'translate-x-6' : ''
+                }`}
+              />
+            </span>
+          </button>
 
           <div className="pt-2 flex flex-col gap-3">
             <button

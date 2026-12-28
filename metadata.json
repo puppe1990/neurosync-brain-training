@@ -1,6 +1,6 @@
 {
   "name": "NeuroSync: Brain Training",
-  "description": "Treinamento cognitivo adaptativo com Peak Brain Score (0-1000), 6 categorias mentais, 7 jogos e comparação por faixa etária.",
+  "description": "Treinamento cognitivo adaptativo com Peak Brain Score (0-1000), 6 categorias mentais, 7 jogos, ranking público e comparação por faixa etária.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

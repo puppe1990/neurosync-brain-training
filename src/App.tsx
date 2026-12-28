@@ -42,12 +42,13 @@ import PatternPursuit from './components/PatternPursuit'
 import NeuralReact from './components/NeuralReact'
 import CognitiveRadar from './components/CognitiveRadar'
 import CalibrationModal from './components/CalibrationModal'
-import CohortRankingModal from './components/CohortRankingModal'
 import ProfileConfigModal from './components/ProfileConfigModal'
+import RankingModal, { type RankingTab } from './components/RankingModal'
 import AchievementToast, { ToastAchievementItem } from './components/AchievementToast'
 import PbsEvolutionChart from './components/PbsEvolutionChart'
 import TimeAttack from './components/TimeAttack'
 import { audio } from './lib/audio'
+import { syncPlayerStats } from './lib/rankingsApi'
 
 type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS'
 
@@ -66,7 +67,7 @@ export default function App() {
   const [lastResult, setLastResult] = useState<PuzzleResult | null>(null)
   const [showTutorial, setShowTutorial] = useState(false)
   const [showCalibration, setShowCalibration] = useState(false)
-  const [showRanking, setShowRanking] = useState(false)
+  const [rankingModalTab, setRankingModalTab] = useState<RankingTab | null>(null)
   const [showConfig, setShowConfig] = useState(false)
   const [musicEnabled, setMusicEnabled] = useState(false)
   const [isDailyChallenge, setIsDailyChallenge] = useState(false)
@@ -87,6 +88,15 @@ export default function App() {
 
   useEffect(() => {
     saveStats(stats)
+  }, [stats])
+
+  useEffect(() => {
+    // Local storage stays authoritative; the public ranking snapshot syncs in the
+    // background and silently retries on the next change if the network is down.
+    const timer = window.setTimeout(() => {
+      void syncPlayerStats(stats).catch(() => {})
+    }, 700)
+    return () => window.clearTimeout(timer)
   }, [stats])
 
   useEffect(() => {
@@ -1164,7 +1174,10 @@ export default function App() {
                   <button onClick={() => setShowCalibration(true)} className="brutalist-button">
                     Calibrar
                   </button>
-                  <button onClick={() => setShowRanking(true)} className="brutalist-button">
+                  <button onClick={() => setRankingModalTab('public')} className="brutalist-button">
+                    Ranking Público
+                  </button>
+                  <button onClick={() => setRankingModalTab('cohort')} className="brutalist-button">
                     Comparar Faixa
                   </button>
                   <button
@@ -1429,7 +1442,7 @@ export default function App() {
       {/* Footer */}
       <footer className="mt-12 max-w-5xl mx-auto w-full flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t-4 border-black/10">
         <div className="flex gap-4">
-          <button onClick={() => setShowRanking(true)} className="brutalist-button">
+          <button onClick={() => setRankingModalTab('public')} className="brutalist-button">
             Ranking
           </button>
           <button onClick={() => setShowConfig(true)} className="brutalist-button">
@@ -1456,7 +1469,13 @@ export default function App() {
         />
       )}
 
-      {showRanking && <CohortRankingModal stats={stats} onClose={() => setShowRanking(false)} />}
+      {rankingModalTab && (
+        <RankingModal
+          stats={stats}
+          initialTab={rankingModalTab}
+          onClose={() => setRankingModalTab(null)}
+        />
+      )}
 
       {showConfig && (
         <ProfileConfigModal

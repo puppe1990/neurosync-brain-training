@@ -144,6 +144,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   occupation: 'Tecnologia',
   focusGoal: 'Foco',
   calibrated: false,
+  publicRanking: true,
 }
 
 export function createInitialStats(): UserStats {

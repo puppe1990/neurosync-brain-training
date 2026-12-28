@@ -316,6 +316,7 @@ test('loadAndMigrateStats fills missing profile fields from defaults', () => {
   assert.equal(stats.profile.name, 'Ana')
   assert.equal(stats.profile.ageGroup, DEFAULT_PROFILE.ageGroup)
   assert.equal(stats.profile.calibrated, true)
+  assert.equal(stats.profile.publicRanking, true)
 })
 
 test('loadAndMigrateStats preserves stored sessions and recalculates overall PBS', () => {

@@ -22,6 +22,23 @@ export type EducationLevel = 'Ensino Médio' | 'Graduação' | 'Pós-Graduação
 export type OccupationArea =
   'Tecnologia' | 'Saúde' | 'Educação' | 'Negócios' | 'Artes & Design' | 'Estudante' | 'Outro'
 
+export const AGE_GROUP_OPTIONS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+']
+export const EDUCATION_OPTIONS: EducationLevel[] = [
+  'Ensino Médio',
+  'Graduação',
+  'Pós-Graduação',
+  'Autodidata',
+]
+export const OCCUPATION_OPTIONS: OccupationArea[] = [
+  'Tecnologia',
+  'Saúde',
+  'Educação',
+  'Negócios',
+  'Artes & Design',
+  'Estudante',
+  'Outro',
+]
+
 export interface UserProfile {
   name: string
   ageGroup: AgeGroup
@@ -29,6 +46,7 @@ export interface UserProfile {
   occupation: OccupationArea
   focusGoal: CognitiveCategory
   calibrated: boolean
+  publicRanking: boolean
 }
 
 export interface GameRating {

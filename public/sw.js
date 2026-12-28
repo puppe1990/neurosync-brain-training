@@ -1,4 +1,4 @@
-const CACHE = 'neurosync-brain-training-v1'
+const CACHE = 'neurosync-brain-training-v2'
 // Replaced at build time by the Vite plugin with every file emitted to dist/.
 const PRECACHE = '__PRECACHE__'
 
@@ -30,7 +30,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) {
+  // API and public rankings always go straight to the network.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return
   }
 

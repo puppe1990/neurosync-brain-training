@@ -6,9 +6,11 @@
 import { useState, useRef } from 'react'
 import { motion } from 'motion/react'
 import {
-  AgeGroup,
+  AGE_GROUP_OPTIONS,
   COGNITIVE_CATEGORIES,
+  EDUCATION_OPTIONS,
   EducationLevel,
+  OCCUPATION_OPTIONS,
   OccupationArea,
   UserProfile,
 } from '../types'
@@ -20,18 +22,6 @@ interface CalibrationModalProps {
   onComplete: (profile: UserProfile, calibratedLevel: number) => void
   onSkip: () => void
 }
-
-const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+']
-const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata']
-const OCCUPATIONS: OccupationArea[] = [
-  'Tecnologia',
-  'Saúde',
-  'Educação',
-  'Negócios',
-  'Artes & Design',
-  'Estudante',
-  'Outro',
-]
 
 export default function CalibrationModal({
   initialProfile,
@@ -166,7 +156,7 @@ export default function CalibrationModal({
             <div>
               <label className="block text-xs font-black uppercase mb-1.5">Faixa Etária</label>
               <div className="grid grid-cols-5 gap-2">
-                {AGE_GROUPS.map((age) => (
+                {AGE_GROUP_OPTIONS.map((age) => (
                   <button
                     key={age}
                     type="button"
@@ -193,7 +183,7 @@ export default function CalibrationModal({
                   }
                   className="w-full border-4 border-black rounded-xl px-3 py-2.5 font-bold bg-white"
                 >
-                  {EDUCATIONS.map((edu) => (
+                  {EDUCATION_OPTIONS.map((edu) => (
                     <option key={edu} value={edu}>
                       {edu}
                     </option>
@@ -211,7 +201,7 @@ export default function CalibrationModal({
                   }
                   className="w-full border-4 border-black rounded-xl px-3 py-2.5 font-bold bg-white"
                 >
-                  {OCCUPATIONS.map((occ) => (
+                  {OCCUPATION_OPTIONS.map((occ) => (
                     <option key={occ} value={occ}>
                       {occ}
                     </option>
