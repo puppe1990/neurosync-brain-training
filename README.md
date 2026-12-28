@@ -47,6 +47,7 @@
 - **Comparação por faixa** — referências sintéticas por faixa etária e escolaridade, percentil estimado e patentes de Recruta Neural a Grão-Mestre, na aba "Comparar Faixa".
 - **Privacidade** — o ranking público mostra só nome, faixa etária e PBS. O interruptor **"Aparecer no ranking público"** no Config (ligado por padrão) tira o jogador das listas sem apagar o progresso.
 - **Sem conta e sem senha** — perfil, PBS, sessões e conquistas ficam no `localStorage` (`neurosync_stats`) como cópia local; um token anônimo do aparelho (`neurosync_identity`) autentica a sincronização e os duelos. Offline continua jogando e sincroniza quando a conexão volta.
+- **Celular primeiro** — menu compacto com jogos em 2 colunas, barra inferior fixa (Início, Duelo, Ranking, Perfil), alvos de toque de 44px, Cálculo Rápido com a resposta visível acima do teclado, filtros do ranking em rolagem horizontal e gráfico/radar que se adaptam à largura da tela.
 - **Som sintetizado** — efeitos e trilha (calma/upbeat) via Web Audio API, sem arquivos de áudio; botão para ligar/desligar.
 - **PWA offline** — instalável na tela inicial, abre em modo standalone em retrato e funciona sem internet depois da primeira visita; chamadas `/api/*` vão direto para a rede.
 
@@ -150,7 +151,7 @@ Regras dos duelos:
 - `server/duels.test.js` — 11 testes de integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), envio de resultados e vitória, membership/uma vez por jogador, clamps, desempates (PBS → precisão → pontos → tempo → empate), expiração (410) e limpeza de salas velhas.
 - `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 19 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, partida com stub de jogo e PBS calculado, espera + atualização para derrota, empate/revanche, retry de envio, e modo duelo do MathRush com nível 6 e sequência semeada idêntica.
 
-A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~147 kB gzip.
+A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~149 kB gzip.
 
 O hook de `pre-commit` (Husky + lint-staged) roda ESLint/Prettier nos arquivos alterados e a suíte inteira. O workflow [`ci.yml`](.github/workflows/ci.yml) roda o mesmo gate e o build no GitHub Actions a cada push e pull request para `main`, com Node 22 e Bun 1.4.5.
 
