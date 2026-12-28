@@ -115,6 +115,7 @@ export default function App() {
   const [showTutorial, setShowTutorial] = useState(false)
   const [showCalibration, setShowCalibration] = useState(false)
   const [rankingModalTab, setRankingModalTab] = useState<RankingTab | null>(null)
+  const [duelPlaying, setDuelPlaying] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const [musicEnabled, setMusicEnabled] = useState(false)
   const [isDailyChallenge, setIsDailyChallenge] = useState(false)
@@ -973,8 +974,10 @@ export default function App() {
               initialCode={duelInviteCode}
               onExit={() => {
                 if (duelInviteCode) window.history.replaceState({}, '', window.location.pathname)
+                setDuelPlaying(false)
                 setCurrentView('MENU')
               }}
+              onPlayingChange={setDuelPlaying}
             />
           )}
 
@@ -1554,7 +1557,7 @@ export default function App() {
       </footer>
 
       {/* Mobile bottom navigation */}
-      {currentView !== 'TRAINING' && (
+      {currentView !== 'TRAINING' && !(currentView === 'DUEL' && duelPlaying) && (
         <nav
           aria-label="Navegação principal"
           className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-4 border-black pb-safe"

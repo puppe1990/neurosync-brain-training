@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 export const DUEL_GAME_IDS = ['math-rush']
 export const DUEL_DURATION_SECONDS = 60
 export const DUEL_ROOM_TTL_MS = 2 * 60 * 60 * 1000
+export const DUEL_COUNTDOWN_MS = 3000
 export const DUEL_CODE_LENGTH = 6
 
 // No 0/O/1/I so the code can be read aloud or typed without confusion.

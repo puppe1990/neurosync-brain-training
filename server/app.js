@@ -1,11 +1,13 @@
 import express from 'express'
 import { DuelError } from './errors.js'
+import { createDuelBroadcaster } from './duelEvents.js'
 import { normalizeDuelCode } from './duelRules.js'
 import { createRateLimiter } from './rateLimit.js'
 import {
   ValidationError,
   normalizeAgeGroup,
   normalizeBoard,
+  normalizeDuelProgress,
   normalizeDuelResult,
   normalizeLimit,
   normalizePlayerId,
@@ -96,7 +98,11 @@ function duelCodeOrNotFound(rawCode) {
   return code
 }
 
-function registerDuelRoutes(app, store, requirePlayer) {
+function registerDuelRoutes(app, store, requirePlayer, broadcaster) {
+  function publishRoom(room) {
+    broadcaster.publish(room.code, { room })
+  }
+
   app.post('/api/v1/duels', requirePlayer, async (req, res) => {
     const gameId = typeof req.body?.gameId === 'string' ? req.body.gameId : 'math-rush'
     const room = await store.createDuel({ hostPlayerId: req.player.id, gameId })
@@ -110,9 +116,47 @@ function registerDuelRoutes(app, store, requirePlayer) {
     res.json({ room })
   })
 
+  app.get('/api/v1/duels/:code/events', async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const room = await store.getDuel(code)
+    if (!room) throw new DuelError(404, `sala não encontrada: ${req.params.code}`)
+    res.status(200)
+    res.set({
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    })
+    res.flushHeaders?.()
+    res.write(`event: room\ndata: ${JSON.stringify({ room })}\n\n`)
+    const unsubscribe = broadcaster.subscribe(code, (message) => res.write(message))
+    const heartbeat = setInterval(() => res.write(': ping\n\n'), 15_000)
+    heartbeat.unref?.()
+    req.on('close', () => {
+      clearInterval(heartbeat)
+      unsubscribe()
+    })
+  })
+
   app.post('/api/v1/duels/:code/join', requirePlayer, async (req, res) => {
     const code = duelCodeOrNotFound(req.params.code)
     const room = await store.joinDuel(code, req.player.id)
+    publishRoom(room)
+    res.json({ room })
+  })
+
+  app.post('/api/v1/duels/:code/start', requirePlayer, async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const room = await store.startDuel(code, req.player.id)
+    publishRoom(room)
+    res.json({ room })
+  })
+
+  app.post('/api/v1/duels/:code/progress', requirePlayer, async (req, res) => {
+    const code = duelCodeOrNotFound(req.params.code)
+    const progress = normalizeDuelProgress(req.body)
+    const room = await store.updateDuelProgress(code, req.player.id, progress)
+    publishRoom(room)
     res.json({ room })
   })
 
@@ -120,11 +164,12 @@ function registerDuelRoutes(app, store, requirePlayer) {
     const code = duelCodeOrNotFound(req.params.code)
     const result = normalizeDuelResult(req.body)
     const room = await store.submitDuelResult(code, req.player.id, result)
+    publishRoom(room)
     res.json({ room })
   })
 }
 
-export function createApp({ store }) {
+export function createApp({ store, broadcaster = createDuelBroadcaster() }) {
   const app = express()
   app.disable('x-powered-by')
   // The app sits behind Caddy on loopback; trust its X-Forwarded-For for rate limits.
@@ -139,7 +184,7 @@ export function createApp({ store }) {
   const requirePlayer = createPlayerAuth(store)
   registerPlayerRoutes(app, store, requirePlayer)
   registerRankingRoutes(app, store)
-  registerDuelRoutes(app, store, requirePlayer)
+  registerDuelRoutes(app, store, requirePlayer, broadcaster)
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'rota de API não encontrada' })

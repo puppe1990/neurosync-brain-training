@@ -109,3 +109,27 @@ test('two duel instances with the same seed start on the same question', () => {
   )
   assert.ok(screen.getByRole('heading', { name: first.text }))
 })
+
+test('duel mode reports live progress after a correct answer', async () => {
+  const seed = 482913
+  const rng = createSeededRandom(seed)
+  const first = createMathQuestion(DUEL_LEVEL, rng)
+  const progressEvents: Array<{ solved: number; mistakes: number; score: number }> = []
+
+  render(
+    <MathRush
+      difficulty="NORMAL"
+      initialAdaptiveLevel={DUEL_LEVEL}
+      duelSeed={seed}
+      onFinish={() => {}}
+      onDuelProgress={(progress) => progressEvents.push(progress)}
+    />,
+  )
+
+  for (const digit of String(first.answer)) {
+    fireEvent.keyDown(window, { key: digit })
+  }
+
+  await waitFor(() => assert.equal(progressEvents.length, 1))
+  assert.deepEqual(progressEvents[0], { solved: 1, mistakes: 0, score: 150 })
+})

@@ -6,7 +6,7 @@ export const DUEL_GAME_ID = 'math-rush'
 export const DUEL_FIXED_LEVEL = DUEL_LEVEL
 const API_BASE = '/api/v1'
 
-export type DuelStatus = 'waiting' | 'ready' | 'finished' | 'expired'
+export type DuelStatus = 'waiting' | 'ready' | 'starting' | 'playing' | 'finished' | 'expired'
 
 export interface DuelResult {
   score: number
@@ -23,11 +23,25 @@ export interface DuelResultInput {
   timeSpentMs: number
 }
 
+export interface DuelProgress {
+  solved: number
+  mistakes: number
+  score: number
+  updatedAt: string
+}
+
+export interface DuelProgressInput {
+  solved: number
+  mistakes: number
+  score: number
+}
+
 export interface DuelPlayer {
   playerId: string
   name: string
   finished: boolean
   result: DuelResult | null
+  progress: DuelProgress | null
 }
 
 export interface DuelRoom {
@@ -38,10 +52,17 @@ export interface DuelRoom {
   status: DuelStatus
   createdAt: string
   expiresAt: string
+  startedAt: string | null
+  serverNow: string
   host: DuelPlayer
   guest: DuelPlayer | null
   winnerPlayerId: string | null
   isDraw: boolean
+}
+
+export interface DuelEventHandlers {
+  onRoom: (room: DuelRoom) => void
+  onError?: () => void
 }
 
 const INVITE_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/
@@ -143,4 +164,65 @@ export async function submitDuelResult(
     },
     fetchImpl,
   )
+}
+
+export async function startDuel(code: string, deps: SyncDeps = {}): Promise<DuelRoom> {
+  const storage = deps.storage ?? localStorage
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const identity = readIdentity(storage)
+  if (!identity) throw new Error('identidade ausente para iniciar o duelo')
+  return requestRoom(
+    `/duels/${encodeURIComponent(normalizeCode(code))}/start`,
+    {
+      method: 'POST',
+      headers: { accept: 'application/json', authorization: `Bearer ${identity.token}` },
+    },
+    fetchImpl,
+  )
+}
+
+export async function sendDuelProgress(
+  code: string,
+  progress: DuelProgressInput,
+  deps: SyncDeps = {},
+): Promise<DuelRoom> {
+  const storage = deps.storage ?? localStorage
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const identity = readIdentity(storage)
+  if (!identity) throw new Error('identidade ausente para enviar progresso do duelo')
+  return requestRoom(
+    `/duels/${encodeURIComponent(normalizeCode(code))}/progress`,
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        authorization: `Bearer ${identity.token}`,
+      },
+      body: JSON.stringify(progress),
+    },
+    fetchImpl,
+  )
+}
+
+export function subscribeDuelEvents(
+  code: string,
+  handlers: DuelEventHandlers,
+  EventSourceImpl: typeof EventSource | undefined = globalThis.EventSource,
+): () => void {
+  if (!EventSourceImpl) return () => {}
+  const source = new EventSourceImpl(
+    `${API_BASE}/duels/${encodeURIComponent(normalizeCode(code))}/events`,
+  )
+  source.addEventListener('room', (event) => {
+    try {
+      const payload = JSON.parse((event as MessageEvent).data) as { room?: DuelRoom }
+      if (payload.room) handlers.onRoom(payload.room)
+      else handlers.onError?.()
+    } catch {
+      handlers.onError?.()
+    }
+  })
+  source.onerror = () => handlers.onError?.()
+  return () => source.close()
 }

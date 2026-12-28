@@ -5,6 +5,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DuelError } from './errors.js'
 import {
+  DUEL_COUNTDOWN_MS,
   DUEL_DURATION_SECONDS,
   DUEL_GAME_IDS,
   DUEL_ROOM_TTL_MS,
@@ -107,6 +108,11 @@ export function createRankingsStore({
     await connection.execute('PRAGMA busy_timeout = 5000')
     await connection.execute('PRAGMA foreign_keys = ON')
     await connection.executeMultiple(readFileSync(SCHEMA_PATH, 'utf8'))
+    const duelColumns = await connection.execute('PRAGMA table_info(duel_rooms)')
+    const columnNames = new Set(duelColumns.rows.map((column) => column.name))
+    if (!columnNames.has('started_at')) {
+      await connection.execute('ALTER TABLE duel_rooms ADD COLUMN started_at TEXT')
+    }
     initialized = true
   }
 
@@ -398,13 +404,32 @@ export function createRankingsStore({
     }
   }
 
+  function rowToDuelProgress(row) {
+    if (!row) return null
+    return {
+      solved: toNumber(row.solved),
+      mistakes: toNumber(row.mistakes),
+      score: toNumber(row.score),
+      updatedAt: row.updated_at,
+    }
+  }
+
   async function getDuel(code) {
     await init()
     const row = await getDuelRow(code)
     if (!row) return null
+    const current = now()
+    const serverNow = new Date(current).toISOString()
     const results = await query('SELECT * FROM duel_results WHERE code = ?', [code])
     const resultsByPlayer = new Map(
       results.rows.map((resultRow) => [resultRow.player_id, rowToDuelResult(resultRow)]),
+    )
+    const progressRows = await query('SELECT * FROM duel_progress WHERE code = ?', [code])
+    const progressByPlayer = new Map(
+      progressRows.rows.map((progressRow) => [
+        progressRow.player_id,
+        rowToDuelProgress(progressRow),
+      ]),
     )
     const hostResult = resultsByPlayer.get(row.host_player_id) ?? null
     const guestResult = row.guest_player_id
@@ -423,8 +448,10 @@ export function createRankingsStore({
       )
       winnerPlayerId = outcome.winnerPlayerId
       isDraw = outcome.isDraw
-    } else if (now() > Date.parse(row.expires_at)) {
+    } else if (current > Date.parse(row.expires_at)) {
       status = 'expired'
+    } else if (row.started_at) {
+      status = current < Date.parse(row.started_at) ? 'starting' : 'playing'
     } else if (row.guest_player_id) {
       status = 'ready'
     }
@@ -436,11 +463,14 @@ export function createRankingsStore({
       status,
       createdAt: row.created_at,
       expiresAt: row.expires_at,
+      startedAt: row.started_at ?? null,
+      serverNow,
       host: {
         playerId: row.host_player_id,
         name: row.host_name,
         finished: Boolean(hostResult),
         result: hostResult,
+        progress: progressByPlayer.get(row.host_player_id) ?? null,
       },
       guest: row.guest_player_id
         ? {
@@ -448,6 +478,7 @@ export function createRankingsStore({
             name: row.guest_name,
             finished: Boolean(guestResult),
             result: guestResult,
+            progress: progressByPlayer.get(row.guest_player_id) ?? null,
           }
         : null,
       winnerPlayerId,
@@ -531,6 +562,71 @@ export function createRankingsStore({
     return getDuel(code)
   }
 
+  async function startDuel(rawCode, playerId) {
+    await init()
+    const code = normalizeDuelCode(rawCode)
+    const row = code ? await getDuelRow(code) : null
+    if (!row) throw new DuelError(404, `sala não encontrada: ${rawCode}`)
+    if (row.host_player_id !== playerId && row.guest_player_id !== playerId) {
+      throw new DuelError(403, `jogador ${playerId} não participa da sala ${code}`)
+    }
+    const current = now()
+    if (current > Date.parse(row.expires_at)) {
+      throw new DuelError(410, `sala expirada: ${code}`)
+    }
+    if (row.started_at) return getDuel(code)
+    if (!row.guest_player_id) {
+      throw new DuelError(409, 'aguardando adversário entrar para começar')
+    }
+    const startedAt = new Date(current + DUEL_COUNTDOWN_MS).toISOString()
+    await query('UPDATE duel_rooms SET started_at = ? WHERE code = ? AND started_at IS NULL', [
+      startedAt,
+      code,
+    ])
+    return getDuel(code)
+  }
+
+  async function updateDuelProgress(rawCode, playerId, progress) {
+    await init()
+    const code = normalizeDuelCode(rawCode)
+    const row = code ? await getDuelRow(code) : null
+    if (!row) throw new DuelError(404, `sala não encontrada: ${rawCode}`)
+    if (row.host_player_id !== playerId && row.guest_player_id !== playerId) {
+      throw new DuelError(403, `jogador ${playerId} não participa da sala ${code}`)
+    }
+    const current = now()
+    if (current > Date.parse(row.expires_at)) {
+      throw new DuelError(410, `sala expirada: ${code}`)
+    }
+    if (!row.started_at || current < Date.parse(row.started_at)) {
+      throw new DuelError(409, `duelo ainda não começou: ${code}`)
+    }
+    const finished = await query('SELECT COUNT(*) AS total FROM duel_results WHERE code = ?', [
+      code,
+    ])
+    if (toNumber(finished.rows[0]?.total) >= 2) {
+      throw new DuelError(409, `duelo já encerrado: ${code}`)
+    }
+    await query(
+      `INSERT INTO duel_progress (code, player_id, solved, mistakes, score, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(code, player_id) DO UPDATE SET
+         solved = excluded.solved,
+         mistakes = excluded.mistakes,
+         score = excluded.score,
+         updated_at = excluded.updated_at`,
+      [
+        code,
+        playerId,
+        progress.solved,
+        progress.mistakes,
+        progress.score,
+        new Date(current).toISOString(),
+      ],
+    )
+    return getDuel(code)
+  }
+
   return {
     databasePath: dbPath,
     init,
@@ -544,5 +640,7 @@ export function createRankingsStore({
     getDuel,
     joinDuel,
     submitDuelResult,
+    startDuel,
+    updateDuelProgress,
   }
 }

@@ -167,3 +167,12 @@ export function normalizeDuelResult(raw) {
     timeSpentMs: clampInteger(raw.timeSpentMs, 0, 600_000),
   }
 }
+
+export function normalizeDuelProgress(raw) {
+  if (!isRecord(raw)) throw new ValidationError('corpo do progresso deve ser um objeto JSON')
+  return {
+    solved: clampInteger(raw.solved, 0, 10_000),
+    mistakes: clampInteger(raw.mistakes, 0, 10_000),
+    score: clampInteger(raw.score, 0, 1_000_000),
+  }
+}

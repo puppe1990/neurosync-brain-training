@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS duel_rooms (
   host_player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
   guest_player_id TEXT REFERENCES players (id) ON DELETE CASCADE,
   created_at TEXT NOT NULL,
-  expires_at TEXT NOT NULL
+  expires_at TEXT NOT NULL,
+  started_at TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_duel_rooms_expires
@@ -75,5 +76,15 @@ CREATE TABLE IF NOT EXISTS duel_results (
   session_pbs INTEGER NOT NULL,
   time_spent_ms INTEGER NOT NULL,
   finished_at TEXT NOT NULL,
+  PRIMARY KEY (code, player_id)
+);
+
+CREATE TABLE IF NOT EXISTS duel_progress (
+  code TEXT NOT NULL REFERENCES duel_rooms (code) ON DELETE CASCADE,
+  player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  solved INTEGER NOT NULL DEFAULT 0,
+  mistakes INTEGER NOT NULL DEFAULT 0,
+  score INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
   PRIMARY KEY (code, player_id)
 );

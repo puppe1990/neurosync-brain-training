@@ -29,6 +29,7 @@ interface MathRushProps {
   isDaily?: boolean
   seed?: number
   duelSeed?: number
+  onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }
 
 export default function MathRush({
@@ -39,6 +40,7 @@ export default function MathRush({
   isDaily,
   seed,
   duelSeed,
+  onDuelProgress,
 }: MathRushProps) {
   const isDuel = typeof duelSeed === 'number'
   const seedValue = isDuel ? duelSeed : seed
@@ -46,6 +48,8 @@ export default function MathRush({
   const [userInput, setUserInput] = useState('')
   const [solvedCount, setSolvedCount] = useState(0)
   const [mistakes, setMistakes] = useState(0)
+  const solvedRef = useRef(0)
+  const mistakesRef = useRef(0)
   const [streak, setStreak] = useState(0)
   const [adaptiveLevel, setAdaptiveLevel] = useState(() =>
     isDuel ? DUEL_LEVEL : initialAdaptiveLevel,
@@ -105,8 +109,16 @@ export default function MathRush({
       if (!Number.isNaN(parsed) && parsed === question.answer) {
         audio.playCorrect()
         const nextStreak = streak + 1
-        setSolvedCount((s) => s + 1)
+        solvedRef.current += 1
+        setSolvedCount(solvedRef.current)
         setStreak(nextStreak)
+        if (isDuel) {
+          onDuelProgress?.({
+            solved: solvedRef.current,
+            mistakes: mistakesRef.current,
+            score: solvedRef.current * (90 + adaptiveLevel * 10),
+          })
+        }
 
         let nextLv = adaptiveLevel
         if (!isDuel && nextStreak % 3 === 0) {
@@ -124,15 +136,24 @@ export default function MathRush({
             if (parseInt(val, 10) !== question.answer) {
               audio.playWrong()
               setUserInput('')
-              setMistakes((m) => m + 1)
+              mistakesRef.current += 1
+              setMistakes(mistakesRef.current)
               setStreak(0)
-              if (!isDuel) setAdaptiveLevel((lv) => Math.max(1, lv - 1))
+              if (isDuel) {
+                onDuelProgress?.({
+                  solved: solvedRef.current,
+                  mistakes: mistakesRef.current,
+                  score: solvedRef.current * (90 + adaptiveLevel * 10),
+                })
+              } else {
+                setAdaptiveLevel((lv) => Math.max(1, lv - 1))
+              }
             }
           }, 150)
         }
       }
     },
-    [question, streak, adaptiveLevel, generateQuestion, onLiveProgress, isDuel],
+    [question, streak, adaptiveLevel, generateQuestion, onLiveProgress, isDuel, onDuelProgress],
   )
 
   useEffect(() => {

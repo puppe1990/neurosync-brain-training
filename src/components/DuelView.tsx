@@ -13,10 +13,14 @@ import {
   createDuel,
   fetchDuel,
   joinDuel,
+  sendDuelProgress,
+  startDuel,
   submitDuelResult,
+  subscribeDuelEvents,
   DUEL_FIXED_LEVEL,
   DUEL_GAME_ID,
   type DuelPlayer,
+  type DuelProgressInput,
   type DuelResultInput,
   type DuelRoom,
 } from '../lib/duelApi'
@@ -27,24 +31,27 @@ type DuelPhase = 'lobby' | 'room' | 'playing'
 export interface DuelGameProps {
   duelSeed: number
   onFinish: (score: number, accuracy: number, timeSpentMs: number) => void
+  onDuelProgress: (progress: DuelProgressInput) => void
 }
 
 interface DuelViewProps {
   stats: UserStats
   initialCode?: string
   onExit: () => void
+  onPlayingChange?: (playing: boolean) => void
   renderGame?: (props: DuelGameProps) => ReactNode
 }
 
-const DUEL_POLL_MS = 2000
+const DUEL_POLL_MS = 10_000
 
-function renderDefaultDuelGame({ duelSeed, onFinish }: DuelGameProps) {
+function renderDefaultDuelGame({ duelSeed, onFinish, onDuelProgress }: DuelGameProps) {
   return (
     <MathRush
       difficulty="NORMAL"
       initialAdaptiveLevel={DUEL_FIXED_LEVEL}
       duelSeed={duelSeed}
       onFinish={onFinish}
+      onDuelProgress={onDuelProgress}
     />
   )
 }
@@ -71,13 +78,13 @@ function PlayerSlot({
   if (!player) {
     return (
       <div className="border-[3px] sm:border-4 border-dashed border-black/40 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center bg-gray-50">
-        <p className="text-xs font-black uppercase text-gray-500">{emptyLabel}</p>
+        <p className="text-[11px] sm:text-xs font-black uppercase text-gray-600">{emptyLabel}</p>
       </div>
     )
   }
   return (
     <div
-      className={`border-4 rounded-2xl p-4 flex flex-col gap-1 ${
+      className={`border-[3px] sm:border-4 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col gap-1 ${
         isWinner
           ? 'border-black bg-brand-green/30'
           : isMe
@@ -86,7 +93,7 @@ function PlayerSlot({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-black uppercase text-sm truncate">{player.name}</span>
+        <span className="font-black uppercase text-xs sm:text-sm truncate">{player.name}</span>
         <span className="flex items-center gap-1 shrink-0">
           {isWinner && (
             <span className="bg-black text-brand-gold text-[9px] font-black px-1.5 py-0.5 rounded">
@@ -101,19 +108,50 @@ function PlayerSlot({
         </span>
       </div>
       {player.result ? (
-        <p className="text-xs font-bold text-gray-700 tabular-nums">
+        <p className="text-[11px] sm:text-xs font-bold text-gray-700 tabular-nums">
           {player.result.sessionPbs} PBS · {player.result.score} pts ·{' '}
           {Math.round(player.result.accuracy * 100)}%
         </p>
+      ) : player.progress ? (
+        <p className="text-[11px] font-bold text-gray-600 tabular-nums flex flex-wrap gap-x-2">
+          <span>
+            {player.progress.solved} {player.progress.solved === 1 ? 'acerto' : 'acertos'}
+          </span>
+          <span>{player.progress.score} pts</span>
+        </p>
       ) : (
-        <p className="text-xs font-bold text-gray-500">
-          {isMe
-            ? 'Sua vez ainda não foi jogada'
-            : player.finished
-              ? 'Finalizou'
-              : 'Ainda não jogou'}
+        <p className="text-[11px] sm:text-xs font-bold text-gray-500">
+          {isMe ? 'Aguardando o início' : 'Ainda não jogou'}
         </p>
       )}
+    </div>
+  )
+}
+
+function LivePlayerCard({
+  player,
+  label,
+  isMe,
+}: {
+  player: DuelPlayer | null
+  label: string
+  isMe: boolean
+}) {
+  const solved = player?.progress?.solved ?? 0
+  const score = player?.progress?.score ?? 0
+  return (
+    <div
+      className={`border-[3px] sm:border-4 border-black rounded-xl sm:rounded-2xl p-3 sm:p-4 ${
+        isMe ? 'bg-brand-yellow' : 'bg-white'
+      }`}
+    >
+      <p className="text-[10px] font-black uppercase tracking-wide text-gray-600 truncate">
+        {isMe ? 'Você' : label}
+      </p>
+      <p className="text-lg sm:text-2xl font-black tabular-nums leading-tight">
+        {solved} {solved === 1 ? 'acerto' : 'acertos'}
+      </p>
+      <p className="text-[11px] sm:text-xs font-black text-gray-600 tabular-nums">{score} pts</p>
     </div>
   )
 }
@@ -122,6 +160,7 @@ export default function DuelView({
   stats,
   initialCode,
   onExit,
+  onPlayingChange,
   renderGame = renderDefaultDuelGame,
 }: DuelViewProps) {
   const [phase, setPhase] = useState<DuelPhase>('lobby')
@@ -131,11 +170,47 @@ export default function DuelView({
   const [error, setError] = useState<string | null>(null)
   const [pendingResult, setPendingResult] = useState<DuelResultInput | null>(null)
   const [copied, setCopied] = useState(false)
+  const [countdown, setCountdown] = useState<number | null>(null)
   const [myPlayerId, setMyPlayerId] = useState<string | null>(() => readIdentity()?.id ?? null)
 
   const roomCode = room?.code ?? null
   const roomStatus = room?.status ?? null
+  const startedAt = room?.startedAt ?? null
+  const serverNow = room?.serverNow ?? null
+  const inRoom = phase !== 'lobby' && roomCode !== null
 
+  const me = room
+    ? room.host.playerId === myPlayerId
+      ? room.host
+      : room.guest?.playerId === myPlayerId
+        ? room.guest
+        : null
+    : null
+  const opponent = room ? (me?.playerId === room.host.playerId ? room.guest : room.host) : null
+  const myFinished = me?.finished ?? false
+
+  useEffect(() => {
+    onPlayingChange?.(phase === 'playing')
+    return () => {
+      if (phase === 'playing') onPlayingChange?.(false)
+    }
+  }, [phase, onPlayingChange])
+
+  // Real-time channel: every room mutation is pushed by the server via SSE.
+  useEffect(() => {
+    if (!inRoom || !roomCode) return
+    return subscribeDuelEvents(roomCode, {
+      onRoom: (incoming) => {
+        setRoom((current) => {
+          if (!current || current.code !== incoming.code) return current
+          if (current.status === 'finished' && incoming.status !== 'finished') return current
+          return incoming
+        })
+      },
+    })
+  }, [inRoom, roomCode])
+
+  // Fallback reconciliation if SSE is blocked by an intermediary.
   useEffect(() => {
     if (phase !== 'room' || !roomCode || roomStatus === 'finished' || roomStatus === 'expired') {
       return
@@ -148,10 +223,52 @@ export default function DuelView({
     return () => window.clearInterval(timer)
   }, [phase, roomCode, roomStatus])
 
+  // Synchronized countdown: server sends startedAt + serverNow, so client clock
+  // skew does not affect the start time.
+  useEffect(() => {
+    if (phase !== 'room' || roomStatus !== 'starting' || !startedAt || !serverNow) return
+    if (pendingResult || myFinished) return
+    const remaining = Math.max(0, Date.parse(startedAt) - Date.parse(serverNow))
+    if (remaining <= 0) {
+      setCountdown(null)
+      setPhase('playing')
+      return
+    }
+    const target = Date.now() + remaining
+    setCountdown(Math.ceil(remaining / 1000))
+    const timer = window.setInterval(() => {
+      const left = target - Date.now()
+      if (left <= 0) {
+        window.clearInterval(timer)
+        setCountdown(null)
+        setPhase('playing')
+      } else {
+        setCountdown(Math.ceil(left / 1000))
+      }
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [phase, roomStatus, startedAt, serverNow, pendingResult, myFinished])
+
+  // Reconnect / late join while the duel is already running.
+  useEffect(() => {
+    if (phase === 'room' && roomStatus === 'playing' && !pendingResult && !myFinished) {
+      setCountdown(null)
+      setPhase('playing')
+    }
+  }, [phase, roomStatus, pendingResult, myFinished])
+
+  // A pushed finished/expired state always wins over a local playing screen.
+  useEffect(() => {
+    if (phase === 'playing' && (roomStatus === 'finished' || roomStatus === 'expired')) {
+      setPhase('room')
+    }
+  }, [phase, roomStatus])
+
   async function handleCreate() {
     setBusy(true)
     setError(null)
     setPendingResult(null)
+    setCountdown(null)
     try {
       const created = await createDuel(stats.profile)
       setMyPlayerId(readIdentity()?.id ?? null)
@@ -173,6 +290,7 @@ export default function DuelView({
     setBusy(true)
     setError(null)
     setPendingResult(null)
+    setCountdown(null)
     try {
       const joined = await joinDuel(joinCode, stats.profile)
       setMyPlayerId(readIdentity()?.id ?? null)
@@ -194,6 +312,28 @@ export default function DuelView({
     } catch (refreshError) {
       setError(errorMessage(refreshError))
     }
+  }
+
+  async function handleStart() {
+    if (!roomCode) return
+    setBusy(true)
+    setError(null)
+    try {
+      setRoom(await startDuel(roomCode))
+    } catch (startError) {
+      setError(errorMessage(startError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleDuelProgress(progress: DuelProgressInput) {
+    if (!roomCode) return
+    void sendDuelProgress(roomCode, progress)
+      .then((updated) => {
+        setRoom((current) => (current?.status === 'finished' ? current : updated))
+      })
+      .catch(() => {})
   }
 
   async function submitResult(input: DuelResultInput) {
@@ -233,13 +373,6 @@ export default function DuelView({
   }
 
   const shareLink = room ? shareLinkFor(room.code) : ''
-  const me = room
-    ? room.host.playerId === myPlayerId
-      ? room.host
-      : room.guest?.playerId === myPlayerId
-        ? room.guest
-        : null
-    : null
   const iWon = room?.status === 'finished' && room.winnerPlayerId === myPlayerId
   const headline =
     room?.status === 'finished'
@@ -252,20 +385,20 @@ export default function DuelView({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       className="max-w-3xl mx-auto w-full"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
           <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider sm:tracking-widest text-brand-orange block">
-            Multiplayer · 1v1 · SQLite
+            Multiplayer · 1v1 em tempo real
           </span>
           <h2 className="text-xl sm:text-3xl font-black uppercase tracking-tight leading-tight">
             Duelo de Cálculo Rápido
           </h2>
           <p className="text-[11px] sm:text-xs font-bold text-gray-600 mt-1">
-            Mesmas contas, mesmo relógio de 60s. Quem fizer mais pontos leva.
+            Os dois jogam ao mesmo tempo, na mesma sequência de contas, por 60s.
           </p>
         </div>
         <button
@@ -293,7 +426,8 @@ export default function DuelView({
             <IconMap.Trophy size={28} className="text-brand-gold mb-2" />
             <h3 className="text-xl font-black uppercase">Criar sala</h3>
             <p className="text-sm font-bold text-blue-100 mt-1 mb-4">
-              Gere um código, mande o link para um amigo e dispute a mesma sequência de contas.
+              Gere um código, chame um amigo e disputem ao vivo: os dois veem o placar do outro em
+              tempo real.
             </p>
             <button
               type="button"
@@ -309,7 +443,7 @@ export default function DuelView({
             <IconMap.User size={28} className="text-brand-blue mb-2" />
             <h3 className="text-xl font-black uppercase">Entrar com código</h3>
             <p className="text-sm font-bold text-gray-600 mt-1 mb-4">
-              Recebeu um código de 6 letras? Digite aqui para entrar na sala e jogar sua vez.
+              Recebeu um código de 6 letras? Digite aqui para entrar na sala ao vivo.
             </p>
             <form
               className="mt-auto flex flex-col gap-2"
@@ -386,6 +520,7 @@ export default function DuelView({
                   onClick={() => {
                     setRoom(null)
                     setPendingResult(null)
+                    setCountdown(null)
                     setPhase('lobby')
                   }}
                   className="brutalist-button"
@@ -399,7 +534,7 @@ export default function DuelView({
               <IconMap.Timer size={36} className="mx-auto text-brand-orange mb-2" />
               <h3 className="text-xl sm:text-2xl font-black uppercase">Sala expirada</h3>
               <p className="text-sm font-bold text-gray-600 mt-1 mb-5">
-                Esta sala passou de 2 horas e não aceita mais jogadas. Crie uma nova para jogar.
+                Esta sala passou de 2 horas e não aceita mais jogadas. Crie uma nova para duelar.
               </p>
               <button
                 type="button"
@@ -414,7 +549,7 @@ export default function DuelView({
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 block">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-gray-600 block">
                     Código da sala
                   </span>
                   <p className="text-3xl sm:text-4xl font-black tracking-[0.2em] sm:tracking-[0.22em] tabular-nums">
@@ -445,7 +580,7 @@ export default function DuelView({
                 <span className="text-[10px] font-black uppercase text-gray-700 block mb-0.5">
                   Link do duelo
                 </span>
-                <p className="text-xs font-bold break-all">{shareLink}</p>
+                <p className="text-[11px] sm:text-xs font-bold break-all">{shareLink}</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-5">
@@ -482,31 +617,42 @@ export default function DuelView({
                 <div className="text-center py-3 border-4 border-black rounded-2xl bg-gray-50">
                   <IconMap.RefreshCw size={20} className="mx-auto mb-1.5 animate-spin" />
                   <p className="text-sm font-black uppercase">Aguardando adversário terminar...</p>
-                  <p className="text-xs font-bold text-gray-500 mt-1">
-                    A tela atualiza sozinha; você também pode clicar em Atualizar.
+                  <p className="text-[11px] font-bold text-gray-500 mt-1">
+                    O placar aparece automaticamente quando ele terminar.
                   </p>
                 </div>
-              ) : me ? (
+              ) : room.status === 'starting' ? (
+                <div className="text-center py-5 border-4 border-black rounded-2xl bg-brand-blue text-white">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-blue-100">
+                    Duelo sincronizado · prepare o teclado
+                  </p>
+                  <p className="text-6xl font-black italic tabular-nums leading-tight">
+                    {countdown ?? 0}
+                  </p>
+                  <p className="text-[11px] font-bold text-blue-100">
+                    As contas começam ao mesmo tempo para os dois
+                  </p>
+                </div>
+              ) : room.status === 'ready' && me ? (
                 <div className="text-center">
-                  {!room.guest && (
-                    <p className="text-xs font-bold text-gray-500 mb-3">
-                      Você pode jogar agora: quem entrar depois joga a mesma sequência de contas.
-                    </p>
-                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setError(null)
-                      setPhase('playing')
-                    }}
-                    className="w-full min-h-14 bg-brand-orange text-white border-4 border-black rounded-xl sm:rounded-2xl py-3.5 font-black text-lg sm:text-xl uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
+                    onClick={() => void handleStart()}
+                    disabled={busy}
+                    className="w-full min-h-14 bg-brand-orange text-white border-4 border-black rounded-xl sm:rounded-2xl py-3.5 font-black text-lg sm:text-xl uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] disabled:opacity-60"
                   >
-                    Jogar minha vez
+                    {busy ? 'Iniciando...' : 'Iniciar duelo'}
                   </button>
                   <p className="text-[11px] font-bold text-gray-500 mt-2">
-                    Duelo de 60s · mesma sequência para os dois · PBS decide no empate de pontos
+                    Duelo ao vivo de 60s · mesma sequência para os dois · quem fizer mais pontos
+                    vence
                   </p>
                 </div>
+              ) : room.status === 'waiting' ? (
+                <p className="text-center text-[11px] sm:text-xs font-bold text-gray-600">
+                  Compartilhe o código ou o link. Quando o adversário entrar, o botão de iniciar
+                  aparece para os dois.
+                </p>
               ) : (
                 <p className="text-center text-sm font-bold text-gray-600">
                   Você não participa desta sala. Peça o código a quem criou ou crie a sua.
@@ -519,22 +665,27 @@ export default function DuelView({
 
       {phase === 'playing' && room && (
         <div className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
-          <div className="text-center mb-5">
-            <span className="text-xs font-black uppercase tracking-widest text-brand-orange">
-              Duelo em andamento · Sala {room.code}
+          <div className="text-center mb-4">
+            <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider sm:tracking-widest text-brand-orange">
+              Duelo ao vivo · Sala {room.code}
             </span>
-            <h3 className="text-xl font-black uppercase">Cálculo Rápido · 60s</h3>
-            <p className="text-xs font-bold text-gray-500 mt-1">
-              Mesma sequência de contas para os dois jogadores. Capriche na precisão!
-            </p>
+            <h3 className="text-lg sm:text-xl font-black uppercase">Cálculo Rápido · 60s</h3>
           </div>
-          {renderGame({ duelSeed: room.seed, onFinish: handleFinish })}
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4 max-w-md mx-auto">
+            <LivePlayerCard player={me} label="Você" isMe />
+            <LivePlayerCard player={opponent} label={opponent?.name ?? 'Adversário'} isMe={false} />
+          </div>
+          {renderGame({
+            duelSeed: room.seed,
+            onFinish: handleFinish,
+            onDuelProgress: handleDuelProgress,
+          })}
         </div>
       )}
 
       <p className="mt-4 text-[10px] font-bold text-gray-500 text-center">
-        A sala fica disponível por 2 horas no SQLite. Se o adversário não terminar, o resultado
-        parcial fica registrado e a sala expira.
+        A sala fica disponível por 2 horas no SQLite. O placar ao vivo chega por SSE (Server-Sent
+        Events) e tem atualização de segurança a cada 10s.
       </p>
     </motion.div>
   )

@@ -7,7 +7,10 @@ import {
   fetchDuel,
   joinDuel,
   readDuelInviteCode,
+  sendDuelProgress,
+  startDuel,
   submitDuelResult,
+  subscribeDuelEvents,
   DUEL_FIXED_LEVEL,
   type DuelRoom,
 } from './duelApi'
@@ -45,7 +48,15 @@ function makeRoom(overrides: Partial<DuelRoom> = {}): DuelRoom {
     status: 'waiting',
     createdAt: '2026-12-28T22:00:00.000Z',
     expiresAt: '2026-12-29T00:00:00.000Z',
-    host: { playerId: 'p_host', name: 'Matheus', finished: false, result: null },
+    startedAt: null,
+    serverNow: '2026-12-28T22:00:00.000Z',
+    host: {
+      playerId: 'p_host',
+      name: 'Matheus',
+      finished: false,
+      result: null,
+      progress: null,
+    },
     guest: null,
     winnerPlayerId: null,
     isDraw: false,
@@ -121,7 +132,7 @@ test('joinDuel normalizes the code and returns the ready room', async () => {
   writeIdentity({ id: 'p_guest', token: 'ns_guest' }, storage)
   const ready = makeRoom({
     status: 'ready',
-    guest: { playerId: 'p_guest', name: 'Guest', finished: false, result: null },
+    guest: { playerId: 'p_guest', name: 'Guest', finished: false, result: null, progress: null },
   })
   const { calls, fetchImpl } = mockFetch(() => jsonResponse({ room: ready }))
   const joined = await joinDuel('  abc234 ', profile, { storage, fetchImpl })
@@ -172,6 +183,7 @@ test('submitDuelResult requires a stored identity and sends the result', async (
       playerId: 'p_host',
       name: 'Matheus',
       finished: true,
+      progress: { solved: 10, mistakes: 1, score: 1500, updatedAt: '2026-12-28T22:00:50.000Z' },
       result: {
         score: 1500,
         accuracy: 0.9,
@@ -184,6 +196,7 @@ test('submitDuelResult requires a stored identity and sends the result', async (
       playerId: 'p_guest',
       name: 'Guest',
       finished: true,
+      progress: null,
       result: {
         score: 1400,
         accuracy: 0.85,
@@ -228,4 +241,120 @@ test('submitDuelResult surfaces duplicate-result conflicts', async () => {
     ),
     /resultado já enviado/,
   )
+})
+
+test('startDuel posts start with bearer auth and returns the starting room', async () => {
+  const storage = makeStorage()
+  writeIdentity({ id: 'p_guest', token: 'ns_guest' }, storage)
+  const starting = makeRoom({
+    status: 'starting',
+    startedAt: '2026-12-28T22:00:03.000Z',
+    serverNow: '2026-12-28T22:00:00.000Z',
+    guest: { playerId: 'p_guest', name: 'Guest', finished: false, result: null, progress: null },
+  })
+  const { calls, fetchImpl } = mockFetch(() => jsonResponse({ room: starting }))
+  const room = await startDuel('abc234', { storage, fetchImpl })
+  assert.equal(room.status, 'starting')
+  assert.equal(calls[0].url, '/api/v1/duels/ABC234/start')
+  assert.equal(calls[0].init?.method, 'POST')
+  const headers = calls[0].init?.headers as Record<string, string>
+  assert.equal(headers.authorization, 'Bearer ns_guest')
+})
+
+test('startDuel surfaces the waiting-for-opponent error', async () => {
+  const storage = makeStorage()
+  writeIdentity({ id: 'p_host', token: 'ns_host' }, storage)
+  const { fetchImpl } = mockFetch(() =>
+    jsonResponse({ error: 'aguardando adversário entrar para começar' }, 409),
+  )
+  await assert.rejects(startDuel('ABC234', { storage, fetchImpl }), /aguardando adversário/)
+})
+
+test('sendDuelProgress posts clamped progress with bearer auth', async () => {
+  const storage = makeStorage()
+  writeIdentity({ id: 'p_host', token: 'ns_host' }, storage)
+  const progress = { solved: 4, mistakes: 1, score: 600, updatedAt: '2026-12-28T22:00:10.000Z' }
+  const updated = makeRoom({
+    status: 'playing',
+    startedAt: '2026-12-28T21:59:59.000Z',
+    host: {
+      playerId: 'p_host',
+      name: 'Matheus',
+      finished: false,
+      result: null,
+      progress,
+    },
+  })
+  const { calls, fetchImpl } = mockFetch(() => jsonResponse({ room: updated }))
+  const room = await sendDuelProgress(
+    'ABC234',
+    { solved: 4, mistakes: 1, score: 600 },
+    {
+      storage,
+      fetchImpl,
+    },
+  )
+  assert.equal(room.host.progress?.solved, 4)
+  assert.equal(calls[0].url, '/api/v1/duels/ABC234/progress')
+  assert.equal(calls[0].init?.method, 'POST')
+  const headers = calls[0].init?.headers as Record<string, string>
+  assert.equal(headers.authorization, 'Bearer ns_host')
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), {
+    solved: 4,
+    mistakes: 1,
+    score: 600,
+  })
+})
+
+test('sendDuelProgress requires a stored identity', async () => {
+  const storage = makeStorage()
+  await assert.rejects(
+    sendDuelProgress('ABC234', { solved: 0, mistakes: 0, score: 0 }, { storage, fetchImpl: fetch }),
+    /identidade/,
+  )
+})
+
+test('subscribeDuelEvents listens to room events and closes cleanly', () => {
+  const received: DuelRoom[] = []
+  let closed = false
+  const instances: FakeEventSource[] = []
+  class FakeEventSource {
+    url: string
+    listeners: Record<string, Array<(event: MessageEvent) => void>> = {}
+    onerror: (() => void) | null = null
+    constructor(url: string) {
+      this.url = url
+      instances.push(this)
+    }
+    addEventListener(type: string, listener: (event: MessageEvent) => void) {
+      this.listeners[type] = [...(this.listeners[type] ?? []), listener]
+    }
+    emit(type: string, data: string) {
+      for (const listener of this.listeners[type] ?? []) {
+        listener({ data } as MessageEvent)
+      }
+    }
+    close() {
+      closed = true
+    }
+  }
+  const unsubscribe = subscribeDuelEvents(
+    'abc234',
+    { onRoom: (room) => received.push(room) },
+    FakeEventSource as unknown as typeof EventSource,
+  )
+  const instance = instances[0]
+  assert.ok(instance)
+  assert.equal(instance.url, '/api/v1/duels/ABC234/events')
+  const room = makeRoom()
+  instance.emit('room', JSON.stringify({ room }))
+  assert.deepEqual(received, [room])
+  unsubscribe()
+  assert.equal(closed, true)
+})
+
+test('subscribeDuelEvents is a no-op when EventSource is unavailable', () => {
+  const unsubscribe = subscribeDuelEvents('ABC234', { onRoom: () => {} }, undefined)
+  assert.equal(typeof unsubscribe, 'function')
+  unsubscribe()
 })
