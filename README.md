@@ -33,6 +33,14 @@
 | :-------------------------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/screenshots/duel.png" width="220" alt="Duelo multiplayer em tempo real com placar ao vivo de acertos e pontos dos dois jogadores" /> | <img src="docs/screenshots/radar.png" width="220" alt="Radar das 6 categorias cognitivas contra a média da faixa etária" /> | <img src="docs/screenshots/ranking-publico.png" width="460" alt="Modal de ranking público com o topo do ranking Geral em SQLite e a linha do jogador local destacada" /> |
 
+## Convite com OG dinâmico
+
+|                                           Botão de compartilhar                                           |                                                    OG gerado para o link do duelo                                                     |
+| :-------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/share.png" width="230" alt="Sala de duelo com o botão Compartilhar convite" /> | <img src="docs/screenshots/og-duelo.png" width="520" alt="Imagem OG dinâmica com Matheus te desafiou, código da sala e cartão 1v1" /> |
+
+Links `/?duelo=CODIGO` servem HTML com título, descrição, URL e imagem Open Graph próprios da sala; a imagem é gerada em PNG 1200×630 por `GET /og/duel/:code.png`.
+
 ## Recursos
 
 - **Peak Brain Score (PBS)** — pontuação de 0 a 1000 por partida; o PBS geral é a média direta dos jogos já jogados, e cada uma das 6 categorias (Memória, Resolução de Problemas, Agilidade Mental, Foco, Emoção e Linguagem) é calculada pelos jogos que a treinam.
@@ -48,6 +56,7 @@
 - **Privacidade** — o ranking público mostra só nome, faixa etária e PBS. O interruptor **"Aparecer no ranking público"** no Config (ligado por padrão) tira o jogador das listas sem apagar o progresso.
 - **Sem conta e sem senha** — perfil, PBS, sessões e conquistas ficam no `localStorage` (`neurosync_stats`) como cópia local; um token anônimo do aparelho (`neurosync_identity`) autentica a sincronização e os duelos. Offline continua jogando e sincroniza quando a conexão volta.
 - **Celular primeiro** — menu compacto com jogos em 2 colunas, barra inferior fixa (Início, Duelo, Ranking, Perfil), alvos de toque de 44px, Cálculo Rápido com a resposta visível acima do teclado, filtros do ranking em rolagem horizontal e gráfico/radar que se adaptam à largura da tela.
+- **Convite compartilhável com OG dinâmico** — cada sala tem um preview próprio (`og:title` “{host} te desafiou no NeuroSync”, descrição, `og:url` e `og:image` `/og/duel/:code.png` em PNG 1200×630 com host, código, 1v1 e fontes da marca). O botão **Compartilhar convite** usa a Web Share API no celular e copia o link como fallback quando `navigator.share` não existe.
 - **Som sintetizado** — efeitos e trilha (calma/upbeat) via Web Audio API, sem arquivos de áudio; botão para ligar/desligar.
 - **PWA offline** — instalável na tela inicial, abre em modo standalone em retrato e funciona sem internet depois da primeira visita; chamadas `/api/*` vão direto para a rede.
 
@@ -56,6 +65,7 @@
 - React 19, TypeScript 6, Vite 8 e Tailwind CSS 4
 - Motion (`motion/react`), lucide-react e jsPDF (carregado sob demanda na exportação do PDF)
 - Express 5 + SQLite em arquivo via `@libsql/client` (servidor e API no mesmo processo Node)
+- `@resvg/resvg-js` para renderizar o PNG do convite a partir de SVG, com TTFs de Inter e Space Grotesk em `server/fonts/`
 - Inter e Space Grotesk via Google Fonts
 - Som em Web Audio API
 - Bun 1.4, ESLint 10, Prettier 3, Husky + lint-staged e GitHub Actions
@@ -124,6 +134,7 @@ O Express serve `/api/v1/*` e o `dist/` no mesmo processo. O banco fica em um ar
 | `POST` | `/api/v1/duels/:code/start`    | Inicia a contagem sincronizada (auth Bearer, host ou convidado; exige convidado presente); idempotente; retorna `startedAt = serverNow + 3s`                               |
 | `POST` | `/api/v1/duels/:code/progress` | Envia o placar ao vivo (auth Bearer, host ou convidado; body `{ solved, mistakes, score }` clampado); 409 antes do início ou depois de encerrado                           |
 | `GET`  | `/api/v1/duels/:code/events`   | **SSE** (`text/event-stream`): envia `event: room` inicial e a cada join/start/progress/result; heartbeat `: ping` a cada 15s                                              |
+| `GET`  | `/og/duel/:code.png`           | Fora de `/api`: renderiza (e cacheia em memória) o PNG 1200×630 do convite da sala; 404 para código inexistente                                                            |
 | `POST` | `/api/v1/duels/:code/result`   | Envia o resultado do jogador (auth Bearer; somente host/convidado; uma vez por jogador); body `{ score, accuracy, sessionPbs, timeSpentMs }`                               |
 
 Regras dos rankings:
@@ -145,18 +156,27 @@ Regras dos duelos:
 - O Cálculo Rápido do duelo usa nível 6 fixo e o mesmo RNG semeado para os dois jogadores, garantindo a mesma sequência de contas em 60 segundos; `MathRush` reporta `onDuelProgress` a cada acerto/erro.
 - Ao criar uma sala nova, salas expiradas são removidas do SQLite (progresso e resultados caem junto por chave estrangeira); `started_at` é adicionado por migração automática em bancos já existentes.
 
+### Convite e OG dinâmico
+
+- `GET /?duelo=CODIGO` (e `/index.html?duelo=CODIGO`) lê a sala no SQLite e injeta no HTML `title`, `meta description`, `og:title`, `og:description`, `og:url`, `og:image`, `og:image:alt`, `twitter:title`, `twitter:description` e `twitter:image`; sem código válido, serve o preview padrão do site.
+- `GET /og/duel/:code.png` monta um SVG 1200×630 (fundo papel com grade, blobs azul/amarelo/vermelho, ícone do app, nome do host, selo “TE DESAFIOU” ou “SALA ENCERRADA”, código gigante e cartão 1v1) e rasteriza com `@resvg/resvg-js` usando as fontes locais `server/fonts/Inter-Bold.ttf` e `server/fonts/SpaceGrotesk-Bold.ttf`; cache em memória por `code:host:status`, `Cache-Control: public, max-age=60`.
+- O nome do host é truncado em 14 caracteres no card e escapado em HTML/XML (aspas, `<`, `>`, `&`), então nomes especiais não quebram o SVG nem o HTML.
+- No app, `Compartilhar convite` chama `navigator.share({ title, text, url })` com o mesmo título/descrição do preview; se a API não existir ou falhar (exceto cancelamento), copia o link para a área de transferência e mostra “Link copiado!”.
+
 ## Testes e qualidade
 
-`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **126 testes em 12 arquivos**:
+`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **140 testes em 14 arquivos**:
 
 - `src/lib/pbs.test.ts` — PBS por sessão e por jogo, PBS geral, notas por categoria, patentes, benchmarks por faixa etária, percentil, níveis adaptativos, conquistas e persistência/migração do `localStorage` (incluindo `publicRanking` padrão).
 - `src/lib/mathQuestions.test.ts` — gerador de contas do Cálculo Rápido (soma, subtração, multiplicação, divisão exata, expressões de duas etapas), RNG com semente e tempos por dificuldade.
 - `src/lib/shapeGrid.test.ts` — rotação de grades da Rotação Mental e garantia de que rodadas "diferentes" nunca sejam cópias rotacionadas do alvo.
 - `src/lib/rankingsApi.test.ts` — snapshot enviado à API, identidade no `localStorage`, registro no primeiro sync, re-registro em 401, sync sem registrar de novo e montagem/erro das consultas de ranking.
 - `src/lib/duelApi.test.ts` — 16 testes do cliente multiplayer: criação/entrada com identidade e Bearer, normalização de código, erros do servidor, início sincronizado, envio de progresso, envio de resultado, leitura de `?duelo=CODIGO` e assinatura SSE (`subscribeDuelEvents`, com EventSource falso e fallback sem EventSource).
+- `server/invitePreview.test.js` — 8 testes do convite: metadados de convite vs. sala encerrada, injeção de tags OG/Twitter no HTML, escape de `" < > &`, fallback sem sala, SVG com host/código/modo/ícone, truncamento de nomes longos e status encerrado.
+- `server/ogRoutes.test.js` — 4 testes HTTP: `GET /?duelo=CODE` com OG customizado, preview padrão em `/` e código inválido/inexistente, PNG do convite com assinatura e cache corretos + 404, assets estáticos/fallback SPA e 404 de asset ausente.
 - `server/rankings.test.js` — 12 testes de integração com SQLite em arquivo temporário e HTTP real: registro/token, auth, normalização e clamps, sessões deduplicadas, ordenação e desempates do ranking Geral e por jogo, filtro de faixa etária, jogador oculto/zerado, reset de estatísticas, persistência entre reinícios do servidor, health e 404.
 - `server/duels.test.js` — 15 testes de integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), início com contagem de 3s/idempotência/bloqueio sem convidado/403, progresso ao vivo (validação, clamps, persistência, 409 antes/depois), envio de resultados e vitória, membership/uma vez por jogador, desempates (PBS → precisão → pontos → tempo → empate), expiração (410), limpeza de salas velhas e **SSE real** (evento inicial + push de join, start e progress).
-- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 24 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, contagem sincronizada, partida com stub de jogo e PBS calculado, envio/retry de resultado, progresso ao vivo + SSE do adversário e final via SSE, espera + atualização para derrota, empate/revanche, e modo duelo do MathRush com nível 6, sequência semeada idêntica e relato de progresso.
+- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 26 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, contagem sincronizada, partida com stub de jogo e PBS calculado, envio/retry de resultado, progresso ao vivo + SSE do adversário e final via SSE, espera + atualização para derrota, empate/revanche, Web Share API + fallback de cópia no botão Compartilhar convite, e modo duelo do MathRush com nível 6, sequência semeada idêntica e relato de progresso.
 
 A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~150 kB gzip.
 
@@ -177,6 +197,9 @@ server/
   app.js            rotas /api/v1, auth por token, erro JSON e no-store
   rankingsStore.js  SQLite via @libsql/client: players, game_ratings, sessions, duel_rooms, duel_progress, duel_results
   duelEvents.js     pub/sub em memória das salas para o stream SSE
+  siteRoutes.js     HTML do convite com OG dinâmico, PNG /og/duel/:code.png, estáticos e fallback SPA
+  invitePreview.js  meta tags do convite, SVG/PNG 1200×630 com resvg e escape de HTML/XML
+  fonts/            Inter-Bold.ttf e SpaceGrotesk-Bold.ttf usadas no OG
   duelRules.js      código de sala, TTL, contagem e cálculo de vencedor do duelo
   errors.js         erros HTTP de domínio do duelo
   validate.js       normalização/clamps do perfil, snapshot, board, faixa, limite, progresso e resultado de duelo
