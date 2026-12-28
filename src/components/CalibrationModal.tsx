@@ -3,26 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useRef } from 'react';
-import { motion } from 'motion/react';
+import { useState, useRef } from 'react'
+import { motion } from 'motion/react'
 import {
   AgeGroup,
   COGNITIVE_CATEGORIES,
   EducationLevel,
   OccupationArea,
   UserProfile,
-} from '../types';
-import { IconMap } from '../icons';
-import { audio } from '../lib/audio';
+} from '../types'
+import { IconMap } from '../icons'
+import { audio } from '../lib/audio'
 
 interface CalibrationModalProps {
-  initialProfile: UserProfile;
-  onComplete: (profile: UserProfile, calibratedLevel: number) => void;
-  onSkip: () => void;
+  initialProfile: UserProfile
+  onComplete: (profile: UserProfile, calibratedLevel: number) => void
+  onSkip: () => void
 }
 
-const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+'];
-const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata'];
+const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+']
+const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata']
 const OCCUPATIONS: OccupationArea[] = [
   'Tecnologia',
   'Saúde',
@@ -31,87 +31,89 @@ const OCCUPATIONS: OccupationArea[] = [
   'Artes & Design',
   'Estudante',
   'Outro',
-];
+]
 
 export default function CalibrationModal({
   initialProfile,
   onComplete,
   onSkip,
 }: CalibrationModalProps) {
-  const [step, setStep] = useState<'PROFILE' | 'TEST_MATH' | 'TEST_MEMORY' | 'TEST_STROOP' | 'SUMMARY'>('PROFILE');
-  const [profile, setProfile] = useState<UserProfile>(initialProfile);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [reactionSumMs, setReactionSumMs] = useState(0);
-  const [memPhase, setMemPhase] = useState<'SHOW' | 'PICK'>('SHOW');
-  const [memSelected, setMemSelected] = useState<number[]>([]);
-  const stepStartRef = useRef<number>(Date.now());
+  const [step, setStep] = useState<
+    'PROFILE' | 'TEST_MATH' | 'TEST_MEMORY' | 'TEST_STROOP' | 'SUMMARY'
+  >('PROFILE')
+  const [profile, setProfile] = useState<UserProfile>(initialProfile)
+  const [correctCount, setCorrectCount] = useState(0)
+  const [reactionSumMs, setReactionSumMs] = useState(0)
+  const [memPhase, setMemPhase] = useState<'SHOW' | 'PICK'>('SHOW')
+  const [memSelected, setMemSelected] = useState<number[]>([])
+  const stepStartRef = useRef<number>(Date.now())
 
-  const memTarget = [1, 4, 7];
+  const memTarget = [1, 4, 7]
 
   const startMathTest = () => {
-    stepStartRef.current = Date.now();
-    setStep('TEST_MATH');
-  };
+    stepStartRef.current = Date.now()
+    setStep('TEST_MATH')
+  }
 
   const handleMathChoice = (val: number) => {
-    const elapsed = Date.now() - stepStartRef.current;
-    const isCorrect = val === 56;
+    const elapsed = Date.now() - stepStartRef.current
+    const isCorrect = val === 56
     if (isCorrect) {
-      audio.playCorrect();
-      setCorrectCount((c) => c + 1);
+      audio.playCorrect()
+      setCorrectCount((c) => c + 1)
     } else {
-      audio.playWrong();
+      audio.playWrong()
     }
-    setReactionSumMs((ms) => ms + elapsed);
-    setMemPhase('SHOW');
-    setMemSelected([]);
-    setStep('TEST_MEMORY');
+    setReactionSumMs((ms) => ms + elapsed)
+    setMemPhase('SHOW')
+    setMemSelected([])
+    setStep('TEST_MEMORY')
     setTimeout(() => {
-      setMemPhase('PICK');
-      stepStartRef.current = Date.now();
-    }, 1500);
-  };
+      setMemPhase('PICK')
+      stepStartRef.current = Date.now()
+    }, 1500)
+  }
 
   const handleMemTile = (idx: number) => {
-    if (memPhase !== 'PICK' || memSelected.includes(idx)) return;
-    const next = [...memSelected, idx];
-    setMemSelected(next);
+    if (memPhase !== 'PICK' || memSelected.includes(idx)) return
+    const next = [...memSelected, idx]
+    setMemSelected(next)
 
     if (!memTarget.includes(idx)) {
-      audio.playWrong();
-      setReactionSumMs((ms) => ms + (Date.now() - stepStartRef.current));
-      stepStartRef.current = Date.now();
-      setStep('TEST_STROOP');
-      return;
+      audio.playWrong()
+      setReactionSumMs((ms) => ms + (Date.now() - stepStartRef.current))
+      stepStartRef.current = Date.now()
+      setStep('TEST_STROOP')
+      return
     }
 
-    audio.playCorrect();
+    audio.playCorrect()
     if (next.length === memTarget.length) {
-      setCorrectCount((c) => c + 1);
-      setReactionSumMs((ms) => ms + (Date.now() - stepStartRef.current));
-      stepStartRef.current = Date.now();
-      setStep('TEST_STROOP');
+      setCorrectCount((c) => c + 1)
+      setReactionSumMs((ms) => ms + (Date.now() - stepStartRef.current))
+      stepStartRef.current = Date.now()
+      setStep('TEST_STROOP')
     }
-  };
+  }
 
   const handleStroopChoice = (colorId: string) => {
-    const elapsed = Date.now() - stepStartRef.current;
+    const elapsed = Date.now() - stepStartRef.current
     if (colorId === 'blue') {
-      audio.playCorrect();
-      setCorrectCount((c) => c + 1);
+      audio.playCorrect()
+      setCorrectCount((c) => c + 1)
     } else {
-      audio.playWrong();
+      audio.playWrong()
     }
-    setReactionSumMs((ms) => ms + elapsed);
-    audio.playComplete();
-    setStep('SUMMARY');
-  };
+    setReactionSumMs((ms) => ms + elapsed)
+    audio.playComplete()
+    setStep('SUMMARY')
+  }
 
-  const avgMs = Math.round(reactionSumMs / 3);
+  const avgMs = Math.round(reactionSumMs / 3)
   const calibratedLevel = Math.max(
     2,
-    Math.min(8, 2 + correctCount * 1 + (avgMs < 2400 ? 2 : avgMs < 4000 ? 1 : 0))
-  );
+    Math.min(8, 2 + correctCount * 1 + (avgMs < 2400 ? 2 : avgMs < 4000 ? 1 : 0)),
+  )
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
@@ -144,11 +146,14 @@ export default function CalibrationModal({
         {step === 'PROFILE' && (
           <div className="space-y-5">
             <p className="text-sm font-bold text-gray-600">
-              Esses dados comparam seu desempenho com pessoas da mesma faixa etária e calibram a dificuldade inicial dos desafios.
+              Esses dados comparam seu desempenho com pessoas da mesma faixa etária e calibram a
+              dificuldade inicial dos desafios.
             </p>
 
             <div>
-              <label className="block text-xs font-black uppercase mb-1.5">Seu Nome / Apelido</label>
+              <label className="block text-xs font-black uppercase mb-1.5">
+                Seu Nome / Apelido
+              </label>
               <input
                 type="text"
                 value={profile.name}
@@ -196,7 +201,9 @@ export default function CalibrationModal({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-black uppercase mb-1.5">Profissão / Área</label>
+                <label className="block text-xs font-black uppercase mb-1.5">
+                  Profissão / Área
+                </label>
                 <select
                   value={profile.occupation}
                   onChange={(e) =>
@@ -214,7 +221,9 @@ export default function CalibrationModal({
             </div>
 
             <div>
-              <label className="block text-xs font-black uppercase mb-1.5">Objetivo Principal</label>
+              <label className="block text-xs font-black uppercase mb-1.5">
+                Objetivo Principal
+              </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {COGNITIVE_CATEGORIES.map((cat) => (
                   <button
@@ -265,12 +274,14 @@ export default function CalibrationModal({
         {step === 'TEST_MEMORY' && (
           <div className="text-center space-y-5">
             <p className="text-sm font-black uppercase">
-              {memPhase === 'SHOW' ? 'Memorize os 3 blocos azuis!' : 'Clique nos 3 blocos memorizados'}
+              {memPhase === 'SHOW'
+                ? 'Memorize os 3 blocos azuis!'
+                : 'Clique nos 3 blocos memorizados'}
             </p>
             <div className="grid grid-cols-3 gap-3 max-w-[240px] mx-auto">
               {Array.from({ length: 9 }).map((_, idx) => {
-                const isLit = memPhase === 'SHOW' && memTarget.includes(idx);
-                const isPicked = memSelected.includes(idx);
+                const isLit = memPhase === 'SHOW' && memTarget.includes(idx)
+                const isPicked = memSelected.includes(idx)
                 return (
                   <button
                     key={idx}
@@ -280,11 +291,11 @@ export default function CalibrationModal({
                       isLit
                         ? 'bg-brand-blue'
                         : isPicked
-                        ? 'bg-brand-green'
-                        : 'bg-gray-100 hover:bg-brand-yellow'
+                          ? 'bg-brand-green'
+                          : 'bg-gray-100 hover:bg-brand-yellow'
                     }`}
                   />
-                );
+                )
               })}
             </div>
           </div>
@@ -324,7 +335,9 @@ export default function CalibrationModal({
               <span className="text-xs font-black uppercase opacity-80 block mb-1">
                 Nível Adaptativo Inicial Calibrado
               </span>
-              <div className="text-5xl font-black italic tabular-nums">Nível {calibratedLevel} / 20</div>
+              <div className="text-5xl font-black italic tabular-nums">
+                Nível {calibratedLevel} / 20
+              </div>
               <p className="text-sm font-bold mt-2 opacity-90">
                 Acertos: {correctCount}/3 · Média: {(avgMs / 1000).toFixed(1)}s
               </p>
@@ -333,8 +346,8 @@ export default function CalibrationModal({
             <div className="bg-brand-yellow border-4 border-black rounded-2xl p-4 text-left text-sm font-bold flex items-start gap-3">
               <IconMap.BarChart3 size={22} className="shrink-0 mt-0.5 text-brand-blue" />
               <p>
-                Seu PBS Geral (0–1.000) será calculado pela média das suas pontuações individuais em cada jogo e comparado à faixa{' '}
-                <strong>{profile.ageGroup}</strong>.
+                Seu PBS Geral (0–1.000) será calculado pela média das suas pontuações individuais em
+                cada jogo e comparado à faixa <strong>{profile.ageGroup}</strong>.
               </p>
             </div>
 
@@ -342,7 +355,7 @@ export default function CalibrationModal({
               onClick={() =>
                 onComplete(
                   { ...profile, name: profile.name.trim() || 'Atleta Neural', calibrated: true },
-                  calibratedLevel
+                  calibratedLevel,
                 )
               }
               className="w-full bg-brand-green border-4 border-black rounded-2xl py-4 font-black text-xl uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
@@ -353,5 +366,5 @@ export default function CalibrationModal({
         )}
       </motion.div>
     </div>
-  );
+  )
 }

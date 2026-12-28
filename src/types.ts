@@ -4,12 +4,7 @@
  */
 
 export type CognitiveCategory =
-  | 'Memória'
-  | 'Resolução de Problemas'
-  | 'Agilidade Mental'
-  | 'Foco'
-  | 'Emoção'
-  | 'Linguagem';
+  'Memória' | 'Resolução de Problemas' | 'Agilidade Mental' | 'Foco' | 'Emoção' | 'Linguagem'
 
 export const COGNITIVE_CATEGORIES: CognitiveCategory[] = [
   'Memória',
@@ -18,87 +13,81 @@ export const COGNITIVE_CATEGORIES: CognitiveCategory[] = [
   'Foco',
   'Emoção',
   'Linguagem',
-];
+]
 
-export type Difficulty = 'ADAPTIVE' | 'EASY' | 'NORMAL' | 'HARD' | 'CHAMPION';
+export type Difficulty = 'ADAPTIVE' | 'EASY' | 'NORMAL' | 'HARD' | 'CHAMPION'
 
-export type AgeGroup = '18-24' | '25-34' | '35-44' | '45-54' | '55+';
-export type EducationLevel = 'Ensino Médio' | 'Graduação' | 'Pós-Graduação' | 'Autodidata';
+export type AgeGroup = '18-24' | '25-34' | '35-44' | '45-54' | '55+'
+export type EducationLevel = 'Ensino Médio' | 'Graduação' | 'Pós-Graduação' | 'Autodidata'
 export type OccupationArea =
-  | 'Tecnologia'
-  | 'Saúde'
-  | 'Educação'
-  | 'Negócios'
-  | 'Artes & Design'
-  | 'Estudante'
-  | 'Outro';
+  'Tecnologia' | 'Saúde' | 'Educação' | 'Negócios' | 'Artes & Design' | 'Estudante' | 'Outro'
 
 export interface UserProfile {
-  name: string;
-  ageGroup: AgeGroup;
-  education: EducationLevel;
-  occupation: OccupationArea;
-  focusGoal: CognitiveCategory;
-  calibrated: boolean;
+  name: string
+  ageGroup: AgeGroup
+  education: EducationLevel
+  occupation: OccupationArea
+  focusGoal: CognitiveCategory
+  calibrated: boolean
 }
 
 export interface GameRating {
-  puzzleId: string;
-  pbs: number; // 0 to 1000 dynamic score
-  bestPbs: number; // 0 to 1000 personal best
-  adaptiveLevel: number; // 1 to 20
-  gamesPlayed: number;
-  history: number[]; // recent session PBS values (max 10)
-  lastDelta: number; // + / - change on last session
+  puzzleId: string
+  pbs: number // 0 to 1000 dynamic score
+  bestPbs: number // 0 to 1000 personal best
+  adaptiveLevel: number // 1 to 20
+  gamesPlayed: number
+  history: number[] // recent session PBS values (max 10)
+  lastDelta: number // + / - change on last session
 }
 
 export interface PuzzleResult {
-  puzzleId: string;
-  category: CognitiveCategory;
-  categories: CognitiveCategory[];
-  difficulty: Difficulty;
-  adaptiveLevelStart: number;
-  adaptiveLevelEnd: number;
-  score: number; // raw game points
-  sessionPbs: number; // 0 to 1000 normalized performance for this match
-  pbsDelta: number; // change to overall PBS
-  gamePbsDelta: number; // change to this game's PBS
-  timeSpent: number; // in milliseconds
-  accuracy: number; // 0 to 1
-  timestamp: string;
+  puzzleId: string
+  category: CognitiveCategory
+  categories: CognitiveCategory[]
+  difficulty: Difficulty
+  adaptiveLevelStart: number
+  adaptiveLevelEnd: number
+  score: number // raw game points
+  sessionPbs: number // 0 to 1000 normalized performance for this match
+  pbsDelta: number // change to overall PBS
+  gamePbsDelta: number // change to this game's PBS
+  timeSpent: number // in milliseconds
+  accuracy: number // 0 to 1
+  timestamp: string
 }
 
 export interface TrainingSession {
-  id: string;
-  timestamp: string;
-  results: PuzzleResult[];
-  overallPbsAfter: number;
+  id: string
+  timestamp: string
+  results: PuzzleResult[]
+  overallPbsAfter: number
 }
 
 export interface UserStats {
-  sessions: TrainingSession[];
-  bestScores: Record<string, number>;
-  gameRatings: Record<string, GameRating>;
-  overallPbs: number; // 0 to 1000 (mean of played games' PBS, NO double counting)
-  dailyStreak: number;
-  lastChallengeDate?: string;
-  profile: UserProfile;
-  unlockedAchievements: string[];
+  sessions: TrainingSession[]
+  bestScores: Record<string, number>
+  gameRatings: Record<string, GameRating>
+  overallPbs: number // 0 to 1000 (mean of played games' PBS, NO double counting)
+  dailyStreak: number
+  lastChallengeDate?: string
+  profile: UserProfile
+  unlockedAchievements: string[]
 }
 
 export interface TutorialStep {
-  text: string;
-  target?: string;
+  text: string
+  target?: string
 }
 
 export interface PuzzleConfig {
-  id: string;
-  name: string;
-  category: CognitiveCategory; // Primary category
-  categories: CognitiveCategory[]; // All categories trained (1 to 3)
-  description: string;
-  icon: string;
-  tutorial?: TutorialStep[];
+  id: string
+  name: string
+  category: CognitiveCategory // Primary category
+  categories: CognitiveCategory[] // All categories trained (1 to 3)
+  description: string
+  icon: string
+  tutorial?: TutorialStep[]
 }
 
 export const PUZZLES: PuzzleConfig[] = [
@@ -176,7 +165,9 @@ export const PUZZLES: PuzzleConfig[] = [
     icon: 'Zap',
     tutorial: [
       { text: 'Aguarde o painel ficar VERDE antes de clicar.' },
-      { text: 'A partir de níveis mais altos, sinais VERMELHOS falsos testam seu autocontrole — NÃO clique neles!' },
+      {
+        text: 'A partir de níveis mais altos, sinais ROXOS falsos testam seu autocontrole — NÃO clique neles!',
+      },
       { text: 'Quanto menor seu tempo de reação em milissegundos, maior seu PBS.' },
     ],
   },
@@ -200,4 +191,4 @@ export const PUZZLES: PuzzleConfig[] = [
       },
     ],
   },
-];
+]

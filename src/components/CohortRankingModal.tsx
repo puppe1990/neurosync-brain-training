@@ -3,27 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { motion } from 'motion/react';
-import { IconMap } from '../icons';
-import { COGNITIVE_CATEGORIES, PUZZLES, UserStats } from '../types';
+import { motion } from 'motion/react'
+import { IconMap } from '../icons'
+import { COGNITIVE_CATEGORIES, PUZZLES, UserStats } from '../types'
 import {
   RANK_TIERS,
   calculateCategoryScores,
   getCohortBenchmarks,
   getCohortPercentile,
   getRankForPbs,
-} from '../lib/pbs';
+} from '../lib/pbs'
 
 interface CohortRankingModalProps {
-  stats: UserStats;
-  onClose: () => void;
+  stats: UserStats
+  onClose: () => void
 }
 
 export default function CohortRankingModal({ stats, onClose }: CohortRankingModalProps) {
-  const cohort = getCohortBenchmarks(stats.profile);
-  const percentile = getCohortPercentile(stats.overallPbs, cohort.overallAvg);
-  const categoryScores = calculateCategoryScores(stats.gameRatings);
-  const overallRank = getRankForPbs(stats.overallPbs);
+  const cohort = getCohortBenchmarks(stats.profile)
+  const percentile = getCohortPercentile(stats.overallPbs, cohort.overallAvg)
+  const categoryScores = calculateCategoryScores(stats.gameRatings)
+  const overallRank = getRankForPbs(stats.overallPbs)
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
@@ -58,10 +58,14 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
               Média Faixa {stats.profile.ageGroup}
             </span>
             <span className="text-4xl font-black italic tabular-nums">{cohort.overallAvg}</span>
-            <span className="text-xs font-bold block mt-1 text-gray-600">Referência populacional</span>
+            <span className="text-xs font-bold block mt-1 text-gray-600">
+              Referência populacional
+            </span>
           </div>
           <div className="bg-brand-green border-4 border-black rounded-2xl p-4">
-            <span className="text-[10px] font-black uppercase text-black/70 block">Percentil Estimado</span>
+            <span className="text-[10px] font-black uppercase text-black/70 block">
+              Percentil Estimado
+            </span>
             <span className="text-4xl font-black italic tabular-nums">
               {stats.overallPbs > 0 ? `Top ${100 - percentile + 1}%` : '--'}
             </span>
@@ -78,9 +82,9 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
           </h3>
           <div className="space-y-2.5">
             {COGNITIVE_CATEGORIES.map((cat) => {
-              const userVal = categoryScores[cat] || 0;
-              const avgVal = cohort.categories[cat];
-              const diff = userVal - avgVal;
+              const userVal = categoryScores[cat] || 0
+              const avgVal = cohort.categories[cat]
+              const diff = userVal - avgVal
               return (
                 <div key={cat} className="border-2 border-black rounded-xl p-3 bg-gray-50">
                   <div className="flex justify-between items-center text-xs font-black uppercase mb-1.5">
@@ -107,7 +111,7 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
                     />
                   </div>
                 </div>
-              );
+              )
             })}
           </div>
         </div>
@@ -119,9 +123,9 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {PUZZLES.map((puzzle) => {
-              const rating = stats.gameRatings[puzzle.id];
-              const pbs = rating?.pbs || 0;
-              const { tier } = getRankForPbs(pbs);
+              const rating = stats.gameRatings[puzzle.id]
+              const pbs = rating?.pbs || 0
+              const { tier } = getRankForPbs(pbs)
               return (
                 <div
                   key={puzzle.id}
@@ -140,7 +144,7 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
                     </span>
                   </div>
                 </div>
-              );
+              )
             })}
           </div>
         </div>
@@ -165,5 +169,5 @@ export default function CohortRankingModal({ stats, onClose }: CohortRankingModa
         </div>
       </motion.div>
     </div>
-  );
+  )
 }

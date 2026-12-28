@@ -3,38 +3,43 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { IconMap } from '../icons';
-import { Difficulty } from '../types';
-import { audio } from '../lib/audio';
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { motion, AnimatePresence } from 'motion/react'
+import { IconMap } from '../icons'
+import { Difficulty } from '../types'
+import { audio } from '../lib/audio'
 
 interface TimeAttackProps {
-  difficulty: Difficulty;
-  initialAdaptiveLevel?: number;
-  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void;
-  onFinish: (score: number, accuracy: number, timeSpent: number, finalAdaptiveLevel?: number) => void;
+  difficulty: Difficulty
+  initialAdaptiveLevel?: number
+  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void
+  onFinish: (
+    score: number,
+    accuracy: number,
+    timeSpent: number,
+    finalAdaptiveLevel?: number,
+  ) => void
 }
 
-type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
+type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT'
 
 type SequenceChallenge =
   | {
-      kind: 'ARROWS';
-      id: number;
-      sequence: Direction[];
-      stepIndex: number;
+      kind: 'ARROWS'
+      id: number
+      sequence: Direction[]
+      stepIndex: number
     }
   | {
-      kind: 'NUMBERS';
-      id: number;
-      tiles: number[];
-      expectedOrder: number[];
-      stepIndex: number;
-      descending: boolean;
-    };
+      kind: 'NUMBERS'
+      id: number
+      tiles: number[]
+      expectedOrder: number[]
+      stepIndex: number
+      descending: boolean
+    }
 
-const DIRECTIONS: Direction[] = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
+const DIRECTIONS: Direction[] = ['UP', 'RIGHT', 'DOWN', 'LEFT']
 
 export default function TimeAttack({
   difficulty,
@@ -43,78 +48,80 @@ export default function TimeAttack({
   onFinish,
 }: TimeAttackProps) {
   const getInitialSeconds = () => {
-    if (difficulty === 'EASY') return 25;
-    if (difficulty === 'HARD') return 17;
-    if (difficulty === 'CHAMPION') return 15;
-    return 20;
-  };
+    if (difficulty === 'EASY') return 25
+    if (difficulty === 'HARD') return 17
+    if (difficulty === 'CHAMPION') return 15
+    return 20
+  }
 
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel);
-  const [timeLeftMs, setTimeLeftMs] = useState(getInitialSeconds() * 1000);
-  const [score, setScore] = useState(0);
-  const [combo, setCombo] = useState(1);
-  const [streak, setStreak] = useState(0);
-  const [sequencesCleared, setSequencesCleared] = useState(0);
-  const [hits, setHits] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [challenge, setChallenge] = useState<SequenceChallenge | null>(null);
-  const [bonusBanner, setBonusBanner] = useState<{ text: string; positive: boolean; id: number } | null>(
-    null
-  );
+  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
+  const [timeLeftMs, setTimeLeftMs] = useState(getInitialSeconds() * 1000)
+  const [score, setScore] = useState(0)
+  const [combo, setCombo] = useState(1)
+  const [streak, setStreak] = useState(0)
+  const [sequencesCleared, setSequencesCleared] = useState(0)
+  const [hits, setHits] = useState(0)
+  const [mistakes, setMistakes] = useState(0)
+  const [challenge, setChallenge] = useState<SequenceChallenge | null>(null)
+  const [bonusBanner, setBonusBanner] = useState<{
+    text: string
+    positive: boolean
+    id: number
+  } | null>(null)
 
-  const startTimeRef = useRef(Date.now());
-  const challengeCounterRef = useRef(0);
-  const finishedRef = useRef(false);
-  const lastTickSecondRef = useRef<number>(getInitialSeconds());
+  const startTimeRef = useRef(Date.now())
+  const challengeCounterRef = useRef(0)
+  const finishedRef = useRef(false)
+  const lastTickSecondRef = useRef<number>(getInitialSeconds())
 
   // Refs for latest state inside interval finish check
-  const scoreRef = useRef(0);
-  const hitsRef = useRef(0);
-  const mistakesRef = useRef(0);
-  const levelRef = useRef(initialAdaptiveLevel);
+  const scoreRef = useRef(0)
+  const hitsRef = useRef(0)
+  const mistakesRef = useRef(0)
+  const levelRef = useRef(initialAdaptiveLevel)
 
   useEffect(() => {
-    scoreRef.current = score;
-  }, [score]);
+    scoreRef.current = score
+  }, [score])
   useEffect(() => {
-    hitsRef.current = hits;
-  }, [hits]);
+    hitsRef.current = hits
+  }, [hits])
   useEffect(() => {
-    mistakesRef.current = mistakes;
-  }, [mistakes]);
+    mistakesRef.current = mistakes
+  }, [mistakes])
   useEffect(() => {
-    levelRef.current = adaptiveLevel;
-  }, [adaptiveLevel]);
+    levelRef.current = adaptiveLevel
+  }, [adaptiveLevel])
 
   const generateChallenge = useCallback((lv: number, previousKind?: 'ARROWS' | 'NUMBERS') => {
-    challengeCounterRef.current += 1;
-    const id = challengeCounterRef.current;
+    challengeCounterRef.current += 1
+    const id = challengeCounterRef.current
 
     // Alternate or randomize between ARROWS and NUMBERS
     const kind: 'ARROWS' | 'NUMBERS' =
-      previousKind === 'ARROWS' ? 'NUMBERS' : previousKind === 'NUMBERS' ? 'ARROWS' : 'ARROWS';
+      previousKind === 'ARROWS' ? 'NUMBERS' : previousKind === 'NUMBERS' ? 'ARROWS' : 'ARROWS'
 
     if (kind === 'ARROWS') {
-      const length = lv <= 3 ? 3 : lv <= 8 ? 4 : lv <= 14 ? 5 : 6;
+      const length = lv <= 3 ? 3 : lv <= 8 ? 4 : lv <= 14 ? 5 : 6
       const sequence: Direction[] = Array.from({ length }, () => {
-        return DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
-      });
+        return DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)]
+      })
       setChallenge({
         kind: 'ARROWS',
         id,
         sequence,
         stepIndex: 0,
-      });
+      })
     } else {
-      const count = lv <= 4 ? 4 : lv <= 11 ? 5 : 6;
-      const maxRange = 20 + lv * 5;
-      const pool = new Set<number>();
+      const count = lv <= 4 ? 4 : lv <= 11 ? 5 : 6
+      const maxRange = 20 + lv * 5
+      const pool = new Set<number>()
       while (pool.size < count) {
-        pool.add(Math.floor(Math.random() * maxRange) + 1);
+        pool.add(Math.floor(Math.random() * maxRange) + 1)
       }
-      const tiles = Array.from(pool);
-      const descending = lv >= 6 && Math.random() < 0.45;
-      const expectedOrder = [...tiles].sort((a, b) => (descending ? b - a : a - b));
+      const tiles = Array.from(pool)
+      const descending = lv >= 6 && Math.random() < 0.45
+      const expectedOrder = [...tiles].sort((a, b) => (descending ? b - a : a - b))
 
       setChallenge({
         kind: 'NUMBERS',
@@ -123,166 +130,161 @@ export default function TimeAttack({
         expectedOrder,
         stepIndex: 0,
         descending,
-      });
+      })
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    generateChallenge(initialAdaptiveLevel);
+    generateChallenge(initialAdaptiveLevel)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [])
 
   // High-resolution 100ms countdown
   useEffect(() => {
-    let last = Date.now();
+    let last = Date.now()
     const interval = window.setInterval(() => {
-      if (finishedRef.current) return;
-      const now = Date.now();
-      const dt = now - last;
-      last = now;
+      if (finishedRef.current) return
+      const now = Date.now()
+      const dt = now - last
+      last = now
 
       setTimeLeftMs((prev) => {
-        const next = Math.max(0, prev - dt);
-        const sec = Math.ceil(next / 1000);
+        const next = Math.max(0, prev - dt)
+        const sec = Math.ceil(next / 1000)
         if (sec <= 4 && sec > 0 && sec !== lastTickSecondRef.current) {
-          lastTickSecondRef.current = sec;
-          audio.playTick();
+          lastTickSecondRef.current = sec
+          audio.playTick()
         }
         if (next <= 0 && !finishedRef.current) {
-          finishedRef.current = true;
-          clearInterval(interval);
-          audio.playComplete();
-          const totalAttempts = hitsRef.current + mistakesRef.current;
-          const accuracy = totalAttempts > 0 ? hitsRef.current / totalAttempts : 0;
-          onFinish(
-            scoreRef.current,
-            accuracy,
-            Date.now() - startTimeRef.current,
-            levelRef.current
-          );
+          finishedRef.current = true
+          clearInterval(interval)
+          audio.playComplete()
+          const totalAttempts = hitsRef.current + mistakesRef.current
+          const accuracy = totalAttempts > 0 ? hitsRef.current / totalAttempts : 0
+          onFinish(scoreRef.current, accuracy, Date.now() - startTimeRef.current, levelRef.current)
         }
-        return next;
-      });
-    }, 100);
+        return next
+      })
+    }, 100)
 
-    return () => clearInterval(interval);
-  }, [onFinish]);
+    return () => clearInterval(interval)
+  }, [onFinish])
 
   const showFloatingNotice = (text: string, positive: boolean) => {
-    setBonusBanner({ text, positive, id: Date.now() + Math.random() });
-  };
+    setBonusBanner({ text, positive, id: Date.now() + Math.random() })
+  }
 
   const completeSequence = useCallback(
     (seqLen: number, prevKind: 'ARROWS' | 'NUMBERS') => {
-      const nextStreak = streak + 1;
-      const nextCombo = Math.min(5, 1 + Math.floor(nextStreak / 2));
-      const nextCleared = sequencesCleared + 1;
+      const nextStreak = streak + 1
+      const nextCombo = Math.min(5, 1 + Math.floor(nextStreak / 2))
+      const nextCleared = sequencesCleared + 1
 
-      let nextLv = adaptiveLevel;
+      let nextLv = adaptiveLevel
       if (nextStreak % 3 === 0) {
-        nextLv = Math.min(20, adaptiveLevel + 1);
-        setAdaptiveLevel(nextLv);
+        nextLv = Math.min(20, adaptiveLevel + 1)
+        setAdaptiveLevel(nextLv)
       }
 
-      const pointsEarned = (40 + seqLen * 12 + adaptiveLevel * 6) * nextCombo;
-      const bonusSec = Math.max(0.8, Math.min(2.2, 2.0 - adaptiveLevel * 0.05));
+      const pointsEarned = (40 + seqLen * 12 + adaptiveLevel * 6) * nextCombo
+      const bonusSec = Math.max(0.8, Math.min(2.2, 2.0 - adaptiveLevel * 0.05))
 
-      setScore((s) => s + pointsEarned);
-      setStreak(nextStreak);
-      setCombo(nextCombo);
-      setSequencesCleared(nextCleared);
-      setTimeLeftMs((t) => Math.min(45000, t + bonusSec * 1000));
+      setScore((s) => s + pointsEarned)
+      setStreak(nextStreak)
+      setCombo(nextCombo)
+      setSequencesCleared(nextCleared)
+      setTimeLeftMs((t) => Math.min(45000, t + bonusSec * 1000))
 
-      showFloatingNotice(`+${bonusSec.toFixed(1)}s · ${nextCombo}x`, true);
-      onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak });
-      generateChallenge(nextLv, prevKind);
+      showFloatingNotice(`+${bonusSec.toFixed(1)}s · ${nextCombo}x`, true)
+      onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+      generateChallenge(nextLv, prevKind)
     },
-    [streak, sequencesCleared, adaptiveLevel, onLiveProgress, generateChallenge]
-  );
+    [streak, sequencesCleared, adaptiveLevel, onLiveProgress, generateChallenge],
+  )
 
   const registerMistake = useCallback(() => {
-    audio.playWrong();
-    setMistakes((m) => m + 1);
-    setStreak(0);
-    setCombo(1);
-    setAdaptiveLevel((lv) => Math.max(1, lv - 1));
-    setTimeLeftMs((t) => Math.max(0, t - 1000));
-    showFloatingNotice('-1.0s', false);
-  }, []);
+    audio.playWrong()
+    setMistakes((m) => m + 1)
+    setStreak(0)
+    setCombo(1)
+    setAdaptiveLevel((lv) => Math.max(1, lv - 1))
+    setTimeLeftMs((t) => Math.max(0, t - 1000))
+    showFloatingNotice('-1.0s', false)
+  }, [])
 
   const handleDirectionInput = useCallback(
     (dir: Direction) => {
-      if (!challenge || challenge.kind !== 'ARROWS' || finishedRef.current) return;
+      if (!challenge || challenge.kind !== 'ARROWS' || finishedRef.current) return
 
-      const expected = challenge.sequence[challenge.stepIndex];
+      const expected = challenge.sequence[challenge.stepIndex]
       if (dir === expected) {
-        audio.playCorrect();
-        setHits((h) => h + 1);
-        const nextStep = challenge.stepIndex + 1;
+        audio.playCorrect()
+        setHits((h) => h + 1)
+        const nextStep = challenge.stepIndex + 1
         if (nextStep >= challenge.sequence.length) {
-          completeSequence(challenge.sequence.length, 'ARROWS');
+          completeSequence(challenge.sequence.length, 'ARROWS')
         } else {
-          setChallenge({ ...challenge, stepIndex: nextStep });
+          setChallenge({ ...challenge, stepIndex: nextStep })
         }
       } else {
-        registerMistake();
+        registerMistake()
       }
     },
-    [challenge, completeSequence, registerMistake]
-  );
+    [challenge, completeSequence, registerMistake],
+  )
 
   const handleNumberInput = useCallback(
     (num: number) => {
-      if (!challenge || challenge.kind !== 'NUMBERS' || finishedRef.current) return;
+      if (!challenge || challenge.kind !== 'NUMBERS' || finishedRef.current) return
 
-      const expected = challenge.expectedOrder[challenge.stepIndex];
+      const expected = challenge.expectedOrder[challenge.stepIndex]
       if (num === expected) {
-        audio.playCorrect();
-        setHits((h) => h + 1);
-        const nextStep = challenge.stepIndex + 1;
+        audio.playCorrect()
+        setHits((h) => h + 1)
+        const nextStep = challenge.stepIndex + 1
         if (nextStep >= challenge.expectedOrder.length) {
-          completeSequence(challenge.expectedOrder.length, 'NUMBERS');
+          completeSequence(challenge.expectedOrder.length, 'NUMBERS')
         } else {
-          setChallenge({ ...challenge, stepIndex: nextStep });
+          setChallenge({ ...challenge, stepIndex: nextStep })
         }
       } else {
-        registerMistake();
+        registerMistake()
       }
     },
-    [challenge, completeSequence, registerMistake]
-  );
+    [challenge, completeSequence, registerMistake],
+  )
 
   // Keyboard support for Arrow sequences
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!challenge || challenge.kind !== 'ARROWS') return;
+      if (!challenge || challenge.kind !== 'ARROWS') return
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        e.preventDefault();
-        handleDirectionInput('UP');
+        e.preventDefault()
+        handleDirectionInput('UP')
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        e.preventDefault();
-        handleDirectionInput('RIGHT');
+        e.preventDefault()
+        handleDirectionInput('RIGHT')
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        e.preventDefault();
-        handleDirectionInput('DOWN');
+        e.preventDefault()
+        handleDirectionInput('DOWN')
       } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        e.preventDefault();
-        handleDirectionInput('LEFT');
+        e.preventDefault()
+        handleDirectionInput('LEFT')
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [challenge, handleDirectionInput]);
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [challenge, handleDirectionInput])
 
   const renderDirIcon = (dir: Direction, size = 24) => {
-    if (dir === 'UP') return <IconMap.ArrowUp size={size} />;
-    if (dir === 'RIGHT') return <IconMap.ArrowRight size={size} />;
-    if (dir === 'DOWN') return <IconMap.ArrowDown size={size} />;
-    return <IconMap.ArrowLeft size={size} />;
-  };
+    if (dir === 'UP') return <IconMap.ArrowUp size={size} />
+    if (dir === 'RIGHT') return <IconMap.ArrowRight size={size} />
+    if (dir === 'DOWN') return <IconMap.ArrowDown size={size} />
+    return <IconMap.ArrowLeft size={size} />
+  }
 
-  const secondsDisplay = (timeLeftMs / 1000).toFixed(1);
-  const isUrgent = timeLeftMs <= 5000;
+  const secondsDisplay = (timeLeftMs / 1000).toFixed(1)
+  const isUrgent = timeLeftMs <= 5000
 
   return (
     <div className="flex flex-col items-center max-w-md mx-auto">
@@ -350,8 +352,8 @@ export default function TimeAttack({
           {/* Sequence Ribbon */}
           <div className="flex items-center justify-center gap-2.5 bg-brand-yellow border-4 border-black rounded-2xl p-4 mb-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] flex-wrap">
             {challenge.sequence.map((dir, idx) => {
-              const isDone = idx < challenge.stepIndex;
-              const isCurrent = idx === challenge.stepIndex;
+              const isDone = idx < challenge.stepIndex
+              const isCurrent = idx === challenge.stepIndex
               return (
                 <div
                   key={idx}
@@ -359,13 +361,13 @@ export default function TimeAttack({
                     isDone
                       ? 'bg-brand-green text-black opacity-60 scale-90'
                       : isCurrent
-                      ? 'bg-brand-blue text-white scale-110 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]'
-                      : 'bg-white text-gray-900'
+                        ? 'bg-brand-blue text-white scale-110 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]'
+                        : 'bg-white text-gray-900'
                   }`}
                 >
                   {renderDirIcon(dir, 22)}
                 </div>
-              );
+              )
             })}
           </div>
 
@@ -442,8 +444,8 @@ export default function TimeAttack({
             }`}
           >
             {challenge.tiles.map((num) => {
-              const completedIdx = challenge.expectedOrder.indexOf(num);
-              const isAlreadyDone = completedIdx < challenge.stepIndex;
+              const completedIdx = challenge.expectedOrder.indexOf(num)
+              const isAlreadyDone = completedIdx < challenge.stepIndex
 
               return (
                 <button
@@ -458,7 +460,7 @@ export default function TimeAttack({
                 >
                   {num}
                 </button>
-              );
+              )
             })}
           </div>
         </motion.div>
@@ -468,5 +470,5 @@ export default function TimeAttack({
         Sequências concluídas: {sequencesCleared}
       </div>
     </div>
-  );
+  )
 }

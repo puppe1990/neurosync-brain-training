@@ -3,32 +3,32 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useMemo } from 'react';
-import { motion } from 'motion/react';
-import { GameRating, PUZZLES, TrainingSession } from '../types';
-import { updateGameRating } from '../lib/pbs';
-import { IconMap } from '../icons';
+import { useState, useMemo } from 'react'
+import { motion } from 'motion/react'
+import { GameRating, PUZZLES, TrainingSession } from '../types'
+import { updateGameRating } from '../lib/pbs'
+import { IconMap } from '../icons'
 
 interface PbsEvolutionChartProps {
-  sessions: TrainingSession[];
-  currentOverallPbs: number;
-  cohortOverallAvg: number;
-  cohortLabel: string;
-  gameRatings: Record<string, GameRating>;
+  sessions: TrainingSession[]
+  currentOverallPbs: number
+  cohortOverallAvg: number
+  cohortLabel: string
+  gameRatings: Record<string, GameRating>
 }
 
-type Granularity = 'DAY' | 'SESSION';
-type RangeFilter = '7D' | '30D' | 'ALL';
+type Granularity = 'DAY' | 'SESSION'
+type RangeFilter = '7D' | '30D' | 'ALL'
 
 interface ChartPoint {
-  key: string;
-  label: string;
-  fullDateLabel: string;
-  pbs: number;
-  sessionPbs: number;
-  delta: number | null;
-  accuracy: number;
-  matchesCount: number;
+  key: string
+  label: string
+  fullDateLabel: string
+  pbs: number
+  sessionPbs: number
+  delta: number | null
+  accuracy: number
+  matchesCount: number
 }
 
 const GAME_COLORS: Record<string, string> = {
@@ -40,24 +40,40 @@ const GAME_COLORS: Record<string, string> = {
   'pattern-pursuit': '#2563eb',
   'neural-react': '#9333ea',
   'time-attack': '#dc2626',
-};
+}
+
+const CHART_WIDTH = 720
+const CHART_HEIGHT = 250
+const CHART_PAD = { top: 22, right: 24, bottom: 34, left: 44 }
+const CHART_PLOT_W = CHART_WIDTH - CHART_PAD.left - CHART_PAD.right
+const CHART_PLOT_H = CHART_HEIGHT - CHART_PAD.top - CHART_PAD.bottom
+
+function chartX(idx: number, total: number): number {
+  if (total <= 1) return CHART_PAD.left + CHART_PLOT_W / 2
+  return CHART_PAD.left + (idx / (total - 1)) * CHART_PLOT_W
+}
+
+function chartY(value: number): number {
+  const clamped = Math.max(0, Math.min(1000, value))
+  return CHART_PAD.top + CHART_PLOT_H - (clamped / 1000) * CHART_PLOT_H
+}
 
 function toLocalDayKey(iso: string): string {
-  const d = new Date(iso);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const d = new Date(iso)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function formatDayShort(dayKey: string): string {
-  const [, m, d] = dayKey.split('-');
-  return `${d}/${m}`;
+  const [, m, d] = dayKey.split('-')
+  return `${d}/${m}`
 }
 
 function formatDayFull(dayKey: string): string {
-  const [y, m, d] = dayKey.split('-');
-  return `${d}/${m}/${y}`;
+  const [y, m, d] = dayKey.split('-')
+  return `${d}/${m}/${y}`
 }
 
 export default function PbsEvolutionChart({
@@ -66,77 +82,75 @@ export default function PbsEvolutionChart({
   cohortLabel,
   gameRatings,
 }: PbsEvolutionChartProps) {
-  const [selectedMetric, setSelectedMetric] = useState<string>('OVERALL');
-  const [granularity, setGranularity] = useState<Granularity>('DAY');
-  const [range, setRange] = useState<RangeFilter>('30D');
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [selectedMetric, setSelectedMetric] = useState<string>('OVERALL')
+  const [granularity, setGranularity] = useState<Granularity>('DAY')
+  const [range, setRange] = useState<RangeFilter>('30D')
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
 
   const points = useMemo<ChartPoint[]>(() => {
     const sorted = [...sessions].sort(
-      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-    );
+      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+    )
 
-    const now = Date.now();
+    const now = Date.now()
     const cutoffMs =
       range === '7D'
         ? now - 7 * 24 * 60 * 60 * 1000
         : range === '30D'
-        ? now - 30 * 24 * 60 * 60 * 1000
-        : 0;
+          ? now - 30 * 24 * 60 * 60 * 1000
+          : 0
 
     // Build sequential timeline for the chosen metric across ALL sessions first so running PBS is accurate
     const rawEntries: {
-      timestamp: string;
-      pbs: number;
-      sessionPbs: number;
-      accuracy: number;
-    }[] = [];
+      timestamp: string
+      pbs: number
+      sessionPbs: number
+      accuracy: number
+    }[] = []
 
     if (selectedMetric === 'OVERALL') {
       for (const s of sorted) {
-        const res = s.results[0];
-        if (!res) continue;
+        const res = s.results[0]
+        if (!res) continue
         const pbsVal =
-          typeof s.overallPbsAfter === 'number'
-            ? s.overallPbsAfter
-            : res.sessionPbs ?? 0;
+          typeof s.overallPbsAfter === 'number' ? s.overallPbsAfter : (res.sessionPbs ?? 0)
         rawEntries.push({
           timestamp: s.timestamp,
           pbs: pbsVal,
           sessionPbs: res.sessionPbs ?? pbsVal,
           accuracy: res.accuracy ?? 0,
-        });
+        })
       }
     } else {
-      let runningRating: GameRating | undefined = undefined;
+      let runningRating: GameRating | undefined = undefined
       for (const s of sorted) {
         for (const res of s.results) {
-          if (res.puzzleId !== selectedMetric) continue;
-          const sPbs = res.sessionPbs ?? 0;
-          const nextLv = res.adaptiveLevelEnd ?? 3;
-          runningRating = updateGameRating(runningRating, selectedMetric, sPbs, nextLv);
+          if (res.puzzleId !== selectedMetric) continue
+          const sPbs = res.sessionPbs ?? 0
+          const nextLv = res.adaptiveLevelEnd ?? 3
+          runningRating = updateGameRating(runningRating, selectedMetric, sPbs, nextLv)
           rawEntries.push({
             timestamp: s.timestamp,
             pbs: runningRating.pbs,
             sessionPbs: sPbs,
             accuracy: res.accuracy ?? 0,
-          });
+          })
         }
       }
     }
 
     const filtered = rawEntries.filter(
-      (entry) => cutoffMs === 0 || new Date(entry.timestamp).getTime() >= cutoffMs
-    );
+      (entry) => cutoffMs === 0 || new Date(entry.timestamp).getTime() >= cutoffMs,
+    )
 
-    if (filtered.length === 0) return [];
+    if (filtered.length === 0) return []
 
     if (granularity === 'SESSION') {
       return filtered.map((entry, idx) => {
-        const d = new Date(entry.timestamp);
-        const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        const dayStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-        const prevPbs = idx > 0 ? filtered[idx - 1].pbs : null;
+        const d = new Date(entry.timestamp)
+        const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        const dayStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+        const prevPbs = idx > 0 ? filtered[idx - 1].pbs : null
         return {
           key: `${entry.timestamp}-${idx}`,
           label: `#${idx + 1}`,
@@ -146,42 +160,42 @@ export default function PbsEvolutionChart({
           delta: prevPbs !== null ? entry.pbs - prevPbs : null,
           accuracy: entry.accuracy,
           matchesCount: 1,
-        };
-      });
+        }
+      })
     }
 
     // Aggregate by calendar day
     const dayMap = new Map<
       string,
       {
-        closingPbs: number;
-        bestSessionPbs: number;
-        accuracySum: number;
-        count: number;
+        closingPbs: number
+        bestSessionPbs: number
+        accuracySum: number
+        count: number
       }
-    >();
+    >()
 
     for (const entry of filtered) {
-      const dayKey = toLocalDayKey(entry.timestamp);
-      const existing = dayMap.get(dayKey);
+      const dayKey = toLocalDayKey(entry.timestamp)
+      const existing = dayMap.get(dayKey)
       if (!existing) {
         dayMap.set(dayKey, {
           closingPbs: entry.pbs,
           bestSessionPbs: entry.sessionPbs,
           accuracySum: entry.accuracy,
           count: 1,
-        });
+        })
       } else {
-        existing.closingPbs = entry.pbs;
-        existing.bestSessionPbs = Math.max(existing.bestSessionPbs, entry.sessionPbs);
-        existing.accuracySum += entry.accuracy;
-        existing.count += 1;
+        existing.closingPbs = entry.pbs
+        existing.bestSessionPbs = Math.max(existing.bestSessionPbs, entry.sessionPbs)
+        existing.accuracySum += entry.accuracy
+        existing.count += 1
       }
     }
 
-    const dayEntries = Array.from(dayMap.entries());
+    const dayEntries = Array.from(dayMap.entries())
     return dayEntries.map(([dayKey, agg], idx) => {
-      const prevPbs = idx > 0 ? dayEntries[idx - 1][1].closingPbs : null;
+      const prevPbs = idx > 0 ? dayEntries[idx - 1][1].closingPbs : null
       return {
         key: dayKey,
         label: formatDayShort(dayKey),
@@ -191,63 +205,51 @@ export default function PbsEvolutionChart({
         delta: prevPbs !== null ? agg.closingPbs - prevPbs : null,
         accuracy: agg.accuracySum / agg.count,
         matchesCount: agg.count,
-      };
-    });
-  }, [sessions, selectedMetric, granularity, range]);
+      }
+    })
+  }, [sessions, selectedMetric, granularity, range])
 
-  const activeColor = GAME_COLORS[selectedMetric] || '#2563eb';
+  const activeColor = GAME_COLORS[selectedMetric] || '#2563eb'
   const activeIdx =
     hoveredIdx !== null && hoveredIdx < points.length
       ? hoveredIdx
       : points.length > 0
-      ? points.length - 1
-      : null;
-  const activePoint = activeIdx !== null ? points[activeIdx] : null;
-
-  // Chart SVG coordinates
-  const width = 720;
-  const height = 250;
-  const pad = { top: 22, right: 24, bottom: 34, left: 44 };
-  const plotW = width - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-
-  const getX = (idx: number, total: number) => {
-    if (total <= 1) return pad.left + plotW / 2;
-    return pad.left + (idx / (total - 1)) * plotW;
-  };
-
-  const getY = (val: number) => {
-    const clamped = Math.max(0, Math.min(1000, val));
-    return pad.top + plotH - (clamped / 1000) * plotH;
-  };
+        ? points.length - 1
+        : null
+  const activePoint = activeIdx !== null ? points[activeIdx] : null
+  const width = CHART_WIDTH
+  const height = CHART_HEIGHT
+  const pad = CHART_PAD
+  const plotW = CHART_PLOT_W
+  const plotH = CHART_PLOT_H
 
   const linePath = useMemo(() => {
-    if (points.length === 0) return '';
+    if (points.length === 0) return ''
     return points
       .map((pt, idx) => {
-        const x = getX(idx, points.length);
-        const y = getY(pt.pbs);
-        return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+        const x = chartX(idx, points.length)
+        const y = chartY(pt.pbs)
+        return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
       })
-      .join(' ');
-  }, [points]);
+      .join(' ')
+  }, [points])
 
   const areaPath = useMemo(() => {
-    if (points.length < 2) return '';
-    const firstX = getX(0, points.length);
-    const lastX = getX(points.length - 1, points.length);
-    const baseY = pad.top + plotH;
-    return `${linePath} L ${lastX.toFixed(1)} ${baseY.toFixed(1)} L ${firstX.toFixed(1)} ${baseY.toFixed(1)} Z`;
-  }, [linePath, points.length, plotH]);
+    if (points.length < 2) return ''
+    const firstX = chartX(0, points.length)
+    const lastX = chartX(points.length - 1, points.length)
+    const baseY = CHART_PAD.top + CHART_PLOT_H
+    return `${linePath} L ${lastX.toFixed(1)} ${baseY.toFixed(1)} L ${firstX.toFixed(1)} ${baseY.toFixed(1)} Z`
+  }, [linePath, points.length])
 
   const selectedPuzzleName =
     selectedMetric === 'OVERALL'
       ? 'PBS Geral'
-      : PUZZLES.find((p) => p.id === selectedMetric)?.name || selectedMetric;
+      : PUZZLES.find((p) => p.id === selectedMetric)?.name || selectedMetric
 
-  const latestPbs = points.length > 0 ? points[points.length - 1].pbs : 0;
-  const firstPbs = points.length > 0 ? points[0].pbs : 0;
-  const periodDelta = points.length >= 2 ? latestPbs - firstPbs : null;
+  const latestPbs = points.length > 0 ? points[points.length - 1].pbs : 0
+  const firstPbs = points.length > 0 ? points[0].pbs : 0
+  const periodDelta = points.length >= 2 ? latestPbs - firstPbs : null
 
   return (
     <div className="bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
@@ -278,8 +280,8 @@ export default function PbsEvolutionChart({
           <div className="flex items-center gap-1 p-1 bg-gray-100 border-2 border-black rounded-xl">
             <button
               onClick={() => {
-                setGranularity('DAY');
-                setHoveredIdx(null);
+                setGranularity('DAY')
+                setHoveredIdx(null)
               }}
               className={`px-3 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 granularity === 'DAY' ? 'bg-black text-white' : 'text-gray-700 hover:text-black'
@@ -289,8 +291,8 @@ export default function PbsEvolutionChart({
             </button>
             <button
               onClick={() => {
-                setGranularity('SESSION');
-                setHoveredIdx(null);
+                setGranularity('SESSION')
+                setHoveredIdx(null)
               }}
               className={`px-3 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 granularity === 'SESSION' ? 'bg-black text-white' : 'text-gray-700 hover:text-black'
@@ -305,8 +307,8 @@ export default function PbsEvolutionChart({
               <button
                 key={r}
                 onClick={() => {
-                  setRange(r);
-                  setHoveredIdx(null);
+                  setRange(r)
+                  setHoveredIdx(null)
                 }}
                 className={`px-2.5 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   range === r ? 'bg-brand-blue text-white' : 'text-gray-700 hover:text-black'
@@ -323,8 +325,8 @@ export default function PbsEvolutionChart({
       <div className="flex flex-wrap gap-2 mb-6">
         <button
           onClick={() => {
-            setSelectedMetric('OVERALL');
-            setHoveredIdx(null);
+            setSelectedMetric('OVERALL')
+            setHoveredIdx(null)
           }}
           className={`px-3.5 py-1.5 border-2 border-black rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap shrink-0 ${
             selectedMetric === 'OVERALL'
@@ -336,26 +338,26 @@ export default function PbsEvolutionChart({
         </button>
 
         {PUZZLES.map((puzzle) => {
-          const isSelected = selectedMetric === puzzle.id;
-          const hasData = (gameRatings[puzzle.id]?.gamesPlayed || 0) > 0;
+          const isSelected = selectedMetric === puzzle.id
+          const hasData = (gameRatings[puzzle.id]?.gamesPlayed || 0) > 0
           return (
             <button
               key={puzzle.id}
               onClick={() => {
-                setSelectedMetric(puzzle.id);
-                setHoveredIdx(null);
+                setSelectedMetric(puzzle.id)
+                setHoveredIdx(null)
               }}
               className={`px-3 py-1.5 border-2 border-black rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap shrink-0 ${
                 isSelected
                   ? 'bg-black text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
                   : hasData
-                  ? 'bg-white text-gray-800 hover:bg-brand-yellow'
-                  : 'bg-gray-50 text-gray-400 hover:text-gray-700'
+                    ? 'bg-white text-gray-800 hover:bg-brand-yellow'
+                    : 'bg-gray-50 text-gray-400 hover:text-gray-700'
               }`}
             >
               {puzzle.name}
             </button>
-          );
+          )
         })}
       </div>
 
@@ -435,7 +437,7 @@ export default function PbsEvolutionChart({
 
             {/* Horizontal Grid Lines (0, 250, 500, 750, 1000) */}
             {[0, 250, 500, 750, 1000].map((tick) => {
-              const y = getY(tick);
+              const y = chartY(tick)
               return (
                 <g key={tick}>
                   <line
@@ -456,7 +458,7 @@ export default function PbsEvolutionChart({
                     {tick}
                   </text>
                 </g>
-              );
+              )
             })}
 
             {/* Cohort Average Reference Line (when viewing Overall PBS) */}
@@ -464,16 +466,16 @@ export default function PbsEvolutionChart({
               <g>
                 <line
                   x1={pad.left}
-                  y1={getY(cohortOverallAvg)}
+                  y1={chartY(cohortOverallAvg)}
                   x2={width - pad.right}
-                  y2={getY(cohortOverallAvg)}
+                  y2={chartY(cohortOverallAvg)}
                   stroke="#f97316"
                   strokeWidth={2}
                   strokeDasharray="6 4"
                 />
                 <text
                   x={width - pad.right}
-                  y={getY(cohortOverallAvg) - 6}
+                  y={chartY(cohortOverallAvg) - 6}
                   textAnchor="end"
                   className="fill-brand-orange font-black text-[10px] uppercase"
                 >
@@ -513,9 +515,9 @@ export default function PbsEvolutionChart({
             {/* Active Vertical Guide Line */}
             {activeIdx !== null && (
               <line
-                x1={getX(activeIdx, points.length)}
+                x1={chartX(activeIdx, points.length)}
                 y1={pad.top}
-                x2={getX(activeIdx, points.length)}
+                x2={chartX(activeIdx, points.length)}
                 y2={pad.top + plotH}
                 stroke="#111827"
                 strokeWidth={1.5}
@@ -525,14 +527,14 @@ export default function PbsEvolutionChart({
 
             {/* Data Nodes & X-Axis Labels */}
             {points.map((pt, idx) => {
-              const x = getX(idx, points.length);
-              const y = getY(pt.pbs);
-              const isActive = idx === activeIdx;
+              const x = chartX(idx, points.length)
+              const y = chartY(pt.pbs)
+              const isActive = idx === activeIdx
               const showXLabel =
                 points.length <= 8 ||
                 idx === 0 ||
                 idx === points.length - 1 ||
-                idx % Math.ceil(points.length / 6) === 0;
+                idx % Math.ceil(points.length / 6) === 0
 
               return (
                 <g key={pt.key}>
@@ -559,15 +561,15 @@ export default function PbsEvolutionChart({
                     className="transition-all duration-150"
                   />
                 </g>
-              );
+              )
             })}
 
             {/* Full-Column Invisible Hit Targets for Effortless Hover & Tap */}
             {points.map((pt, idx) => {
-              const colWidth = points.length > 1 ? plotW / (points.length - 1) : plotW;
-              const xCenter = getX(idx, points.length);
-              const rectX = Math.max(pad.left, xCenter - colWidth / 2);
-              const rectW = Math.min(width - pad.right - rectX, colWidth);
+              const colWidth = points.length > 1 ? plotW / (points.length - 1) : plotW
+              const xCenter = chartX(idx, points.length)
+              const rectX = Math.max(pad.left, xCenter - colWidth / 2)
+              const rectW = Math.min(width - pad.right - rectX, colWidth)
               return (
                 <rect
                   key={`hit-${pt.key}`}
@@ -580,7 +582,7 @@ export default function PbsEvolutionChart({
                   onMouseEnter={() => setHoveredIdx(idx)}
                   onClick={() => setHoveredIdx(idx)}
                 />
-              );
+              )
             })}
           </svg>
 
@@ -599,5 +601,5 @@ export default function PbsEvolutionChart({
         </div>
       )}
     </div>
-  );
+  )
 }

@@ -3,138 +3,144 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion } from 'motion/react';
-import { IconMap } from '../icons';
-import { Difficulty } from '../types';
-import { audio } from '../lib/audio';
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { motion } from 'motion/react'
+import { IconMap } from '../icons'
+import { Difficulty } from '../types'
+import { audio } from '../lib/audio'
 
 interface NeuralReactProps {
-  difficulty?: Difficulty;
-  initialAdaptiveLevel?: number;
-  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void;
-  onFinish: (score: number, accuracy: number, timeSpent: number, finalAdaptiveLevel?: number) => void;
+  difficulty?: Difficulty
+  initialAdaptiveLevel?: number
+  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void
+  onFinish: (
+    score: number,
+    accuracy: number,
+    timeSpent: number,
+    finalAdaptiveLevel?: number,
+  ) => void
 }
 
-type State = 'WAITING' | 'READY' | 'DECOY' | 'RESULTS' | 'TOO_EARLY' | 'DECOY_RESISTED' | 'DECOY_FAILED';
+type State =
+  'WAITING' | 'READY' | 'DECOY' | 'RESULTS' | 'TOO_EARLY' | 'DECOY_RESISTED' | 'DECOY_FAILED'
 
 export default function NeuralReact({
   initialAdaptiveLevel = 3,
   onLiveProgress,
   onFinish,
 }: NeuralReactProps) {
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel);
-  const [gameState, setGameState] = useState<State>('WAITING');
-  const [reactionTime, setReactionTime] = useState<number | null>(null);
-  const [attempts, setAttempts] = useState<number[]>([]);
-  const [mistakes, setMistakes] = useState(0);
-  const [cleanStreak, setCleanStreak] = useState(0);
-  const [startTime] = useState(Date.now());
-  const timerRef = useRef<number | null>(null);
-  const decoyTimerRef = useRef<number | null>(null);
-  const startTimeRef = useRef<number>(0);
+  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
+  const [gameState, setGameState] = useState<State>('WAITING')
+  const [reactionTime, setReactionTime] = useState<number | null>(null)
+  const [attempts, setAttempts] = useState<number[]>([])
+  const [mistakes, setMistakes] = useState(0)
+  const [cleanStreak, setCleanStreak] = useState(0)
+  const [startTime] = useState(Date.now())
+  const timerRef = useRef<number | null>(null)
+  const decoyTimerRef = useRef<number | null>(null)
+  const startTimeRef = useRef<number>(0)
 
   const clearAllTimers = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (decoyTimerRef.current) clearTimeout(decoyTimerRef.current);
-  };
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (decoyTimerRef.current) clearTimeout(decoyTimerRef.current)
+  }
 
   const startTest = useCallback(
     (levelOverride?: number) => {
-      clearAllTimers();
-      const lv = levelOverride ?? adaptiveLevel;
-      setGameState('WAITING');
-      setReactionTime(null);
-      const delay = Math.max(800, 1100 + Math.random() * Math.max(1200, 2800 - lv * 70));
+      clearAllTimers()
+      const lv = levelOverride ?? adaptiveLevel
+      setGameState('WAITING')
+      setReactionTime(null)
+      const delay = Math.max(800, 1100 + Math.random() * Math.max(1200, 2800 - lv * 70))
 
       // At adaptive level >= 4, 35% chance to show an inhibitory control decoy signal
-      const isDecoy = lv >= 4 && Math.random() < 0.35;
+      const isDecoy = lv >= 4 && Math.random() < 0.35
 
       timerRef.current = window.setTimeout(() => {
         if (isDecoy) {
-          setGameState('DECOY');
+          setGameState('DECOY')
           decoyTimerRef.current = window.setTimeout(() => {
-            audio.playCorrect();
-            const nextLv = Math.min(20, lv + 1);
-            setAdaptiveLevel(nextLv);
+            audio.playCorrect()
+            const nextLv = Math.min(20, lv + 1)
+            setAdaptiveLevel(nextLv)
             setCleanStreak((s) => {
-              const ns = s + 1;
-              onLiveProgress?.({ adaptiveLevel: nextLv, streak: ns });
-              return ns;
-            });
-            setGameState('DECOY_RESISTED');
-            timerRef.current = window.setTimeout(() => startTest(nextLv), 900);
-          }, 1250);
+              const ns = s + 1
+              onLiveProgress?.({ adaptiveLevel: nextLv, streak: ns })
+              return ns
+            })
+            setGameState('DECOY_RESISTED')
+            timerRef.current = window.setTimeout(() => startTest(nextLv), 900)
+          }, 1250)
         } else {
-          setGameState('READY');
-          startTimeRef.current = Date.now();
+          setGameState('READY')
+          startTimeRef.current = Date.now()
         }
-      }, delay);
+      }, delay)
     },
-    [adaptiveLevel, onLiveProgress]
-  );
+    [adaptiveLevel, onLiveProgress],
+  )
 
   useEffect(() => {
-    startTest(initialAdaptiveLevel);
-    return () => clearAllTimers();
+    startTest(initialAdaptiveLevel)
+    return () => clearAllTimers()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [])
 
   const handleClick = () => {
     if (gameState === 'WAITING') {
-      clearAllTimers();
-      setGameState('TOO_EARLY');
-      setMistakes((m) => m + 1);
-      setCleanStreak(0);
-      const nextLv = Math.max(1, adaptiveLevel - 1);
-      setAdaptiveLevel(nextLv);
-      audio.playWrong();
-      timerRef.current = window.setTimeout(() => startTest(nextLv), 1100);
+      clearAllTimers()
+      setGameState('TOO_EARLY')
+      setMistakes((m) => m + 1)
+      setCleanStreak(0)
+      const nextLv = Math.max(1, adaptiveLevel - 1)
+      setAdaptiveLevel(nextLv)
+      audio.playWrong()
+      timerRef.current = window.setTimeout(() => startTest(nextLv), 1100)
     } else if (gameState === 'DECOY') {
-      clearAllTimers();
-      setGameState('DECOY_FAILED');
-      setMistakes((m) => m + 1);
-      setCleanStreak(0);
-      const nextLv = Math.max(1, adaptiveLevel - 1);
-      setAdaptiveLevel(nextLv);
-      audio.playWrong();
-      timerRef.current = window.setTimeout(() => startTest(nextLv), 1100);
+      clearAllTimers()
+      setGameState('DECOY_FAILED')
+      setMistakes((m) => m + 1)
+      setCleanStreak(0)
+      const nextLv = Math.max(1, adaptiveLevel - 1)
+      setAdaptiveLevel(nextLv)
+      audio.playWrong()
+      timerRef.current = window.setTimeout(() => startTest(nextLv), 1100)
     } else if (gameState === 'READY') {
-      const time = Date.now() - startTimeRef.current;
-      setReactionTime(time);
-      const nextAttempts = [...attempts, time];
-      setAttempts(nextAttempts);
-      setGameState('RESULTS');
-      audio.playCorrect();
+      const time = Date.now() - startTimeRef.current
+      setReactionTime(time)
+      const nextAttempts = [...attempts, time]
+      setAttempts(nextAttempts)
+      setGameState('RESULTS')
+      audio.playCorrect()
 
-      let nextLv = adaptiveLevel;
+      let nextLv = adaptiveLevel
       if (time < 290) {
-        nextLv = Math.min(20, adaptiveLevel + 1);
-        setAdaptiveLevel(nextLv);
+        nextLv = Math.min(20, adaptiveLevel + 1)
+        setAdaptiveLevel(nextLv)
       } else if (time > 520) {
-        nextLv = Math.max(1, adaptiveLevel - 1);
-        setAdaptiveLevel(nextLv);
+        nextLv = Math.max(1, adaptiveLevel - 1)
+        setAdaptiveLevel(nextLv)
       }
 
-      const nextStreak = cleanStreak + 1;
-      setCleanStreak(nextStreak);
-      onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak });
+      const nextStreak = cleanStreak + 1
+      setCleanStreak(nextStreak)
+      onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
 
       if (nextAttempts.length >= 5) {
-        const avg = nextAttempts.reduce((a, b) => a + b, 0) / nextAttempts.length;
-        const score = Math.max(100, Math.floor(1000 - avg));
-        const totalEvents = nextAttempts.length + mistakes;
-        const accuracy = totalEvents > 0 ? nextAttempts.length / totalEvents : 1;
-        const totalElapsed = Date.now() - startTime;
+        const avg = nextAttempts.reduce((a, b) => a + b, 0) / nextAttempts.length
+        const score = Math.max(100, Math.floor(1000 - avg))
+        const totalEvents = nextAttempts.length + mistakes
+        const accuracy = totalEvents > 0 ? nextAttempts.length / totalEvents : 1
+        const totalElapsed = Date.now() - startTime
         timerRef.current = window.setTimeout(() => {
-          audio.playComplete();
-          onFinish(score, accuracy, totalElapsed, nextLv);
-        }, 900);
+          audio.playComplete()
+          onFinish(score, accuracy, totalElapsed, nextLv)
+        }, 900)
       } else {
-        timerRef.current = window.setTimeout(() => startTest(nextLv), 1100);
+        timerRef.current = window.setTimeout(() => startTest(nextLv), 1100)
       }
     }
-  };
+  }
 
   return (
     <div className="flex flex-col items-center max-w-md mx-auto h-[26rem]">
@@ -155,14 +161,14 @@ export default function NeuralReact({
           gameState === 'WAITING'
             ? 'bg-brand-orange'
             : gameState === 'READY'
-            ? 'bg-brand-green'
-            : gameState === 'DECOY'
-            ? 'bg-purple-600'
-            : gameState === 'DECOY_RESISTED'
-            ? 'bg-brand-blue'
-            : gameState === 'TOO_EARLY' || gameState === 'DECOY_FAILED'
-            ? 'bg-red-500'
-            : 'bg-brand-blue'
+              ? 'bg-brand-green'
+              : gameState === 'DECOY'
+                ? 'bg-purple-600'
+                : gameState === 'DECOY_RESISTED'
+                  ? 'bg-brand-blue'
+                  : gameState === 'TOO_EARLY' || gameState === 'DECOY_FAILED'
+                    ? 'bg-red-500'
+                    : 'bg-brand-blue'
         }`}
       >
         <span className="text-3xl sm:text-4xl font-black text-white uppercase italic drop-shadow">
@@ -194,5 +200,5 @@ export default function NeuralReact({
           ))}
       </div>
     </div>
-  );
+  )
 }

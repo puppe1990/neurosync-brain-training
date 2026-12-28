@@ -3,34 +3,34 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { IconMap } from '../icons';
-import { AchievementDef } from '../lib/pbs';
+import { useEffect } from 'react'
+import { motion, AnimatePresence } from 'motion/react'
+import { IconMap } from '../icons'
+import { AchievementDef } from '../lib/pbs'
 
 export interface ToastAchievementItem {
-  instanceId: string;
-  achievement: AchievementDef;
+  instanceId: string
+  achievement: AchievementDef
 }
 
 interface AchievementToastProps {
-  items: ToastAchievementItem[];
-  onDismiss: (instanceId: string) => void;
+  items: ToastAchievementItem[]
+  onDismiss: (instanceId: string) => void
 }
 
 function ToastTimer({
   instanceId,
   onDismiss,
 }: {
-  instanceId: string;
-  onDismiss: (id: string) => void;
+  instanceId: string
+  onDismiss: (id: string) => void
 }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      onDismiss(instanceId);
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [instanceId, onDismiss]);
+      onDismiss(instanceId)
+    }, 4500)
+    return () => clearTimeout(timer)
+  }, [instanceId, onDismiss])
 
   return (
     <motion.div
@@ -40,7 +40,7 @@ function ToastTimer({
       style={{ transformOrigin: 'left' }}
       className="h-1.5 bg-brand-blue w-full"
     />
-  );
+  )
 }
 
 export default function AchievementToast({ items, onDismiss }: AchievementToastProps) {
@@ -90,5 +90,5 @@ export default function AchievementToast({ items, onDismiss }: AchievementToastP
         ))}
       </AnimatePresence>
     </div>
-  );
+  )
 }

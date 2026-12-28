@@ -3,26 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useState } from 'react'
+import { motion } from 'motion/react'
 import {
   AgeGroup,
   COGNITIVE_CATEGORIES,
   EducationLevel,
   OccupationArea,
   UserProfile,
-} from '../types';
+} from '../types'
 
 interface ProfileConfigModalProps {
-  profile: UserProfile;
-  onSave: (updated: UserProfile) => void;
-  onRecalibrate: () => void;
-  onResetAll: () => void;
-  onClose: () => void;
+  profile: UserProfile
+  onSave: (updated: UserProfile) => void
+  onRecalibrate: () => void
+  onResetAll: () => void
+  onClose: () => void
 }
 
-const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+'];
-const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata'];
+const AGE_GROUPS: AgeGroup[] = ['18-24', '25-34', '35-44', '45-54', '55+']
+const EDUCATIONS: EducationLevel[] = ['Ensino Médio', 'Graduação', 'Pós-Graduação', 'Autodidata']
 const OCCUPATIONS: OccupationArea[] = [
   'Tecnologia',
   'Saúde',
@@ -31,7 +31,7 @@ const OCCUPATIONS: OccupationArea[] = [
   'Artes & Design',
   'Estudante',
   'Outro',
-];
+]
 
 export default function ProfileConfigModal({
   profile,
@@ -40,8 +40,8 @@ export default function ProfileConfigModal({
   onResetAll,
   onClose,
 }: ProfileConfigModalProps) {
-  const [draft, setDraft] = useState<UserProfile>(profile);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [draft, setDraft] = useState<UserProfile>(profile)
+  const [confirmReset, setConfirmReset] = useState(false)
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
@@ -147,8 +147,8 @@ export default function ProfileConfigModal({
           <div className="pt-2 flex flex-col gap-3">
             <button
               onClick={() => {
-                onSave({ ...draft, name: draft.name.trim() || 'Atleta Neural' });
-                onClose();
+                onSave({ ...draft, name: draft.name.trim() || 'Atleta Neural' })
+                onClose()
               }}
               className="w-full bg-brand-blue text-white border-4 border-black rounded-2xl py-3 font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
             >
@@ -157,8 +157,8 @@ export default function ProfileConfigModal({
 
             <button
               onClick={() => {
-                onClose();
-                onRecalibrate();
+                onClose()
+                onRecalibrate()
               }}
               className="w-full bg-brand-yellow border-4 border-black rounded-2xl py-3 font-black text-sm uppercase"
             >
@@ -184,8 +184,8 @@ export default function ProfileConfigModal({
                   </button>
                   <button
                     onClick={() => {
-                      onResetAll();
-                      onClose();
+                      onResetAll()
+                      onClose()
                     }}
                     className="px-3 py-1 text-xs font-black border-2 border-black rounded-lg bg-brand-red text-white"
                   >
@@ -198,5 +198,5 @@ export default function ProfileConfigModal({
         </div>
       </motion.div>
     </div>
-  );
+  )
 }

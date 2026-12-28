@@ -3,20 +3,25 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion } from 'motion/react';
-import { IconMap } from '../icons';
-import { Difficulty } from '../types';
-import { audio } from '../lib/audio';
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { motion } from 'motion/react'
+import { IconMap } from '../icons'
+import { Difficulty } from '../types'
+import { audio } from '../lib/audio'
 
 interface GridMemoryProps {
-  difficulty: Difficulty;
-  initialAdaptiveLevel?: number;
-  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void;
-  onFinish: (score: number, accuracy: number, timeSpent: number, finalAdaptiveLevel?: number) => void;
+  difficulty: Difficulty
+  initialAdaptiveLevel?: number
+  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void
+  onFinish: (
+    score: number,
+    accuracy: number,
+    timeSpent: number,
+    finalAdaptiveLevel?: number,
+  ) => void
 }
 
-type GameState = 'MEMORIZE' | 'PLAY' | 'FEEDBACK';
+type GameState = 'MEMORIZE' | 'PLAY' | 'FEEDBACK'
 
 export default function GridMemory({
   difficulty,
@@ -24,115 +29,115 @@ export default function GridMemory({
   onLiveProgress,
   onFinish,
 }: GridMemoryProps) {
-  const [level, setLevel] = useState(initialAdaptiveLevel);
-  const [sequence, setSequence] = useState<number[]>([]);
-  const [userSelection, setUserSelection] = useState<number[]>([]);
-  const [gameState, setGameState] = useState<GameState>('MEMORIZE');
-  const [score, setScore] = useState(0);
-  const [hits, setHits] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [attempts, setAttempts] = useState(0);
+  const [level, setLevel] = useState(initialAdaptiveLevel)
+  const [sequence, setSequence] = useState<number[]>([])
+  const [userSelection, setUserSelection] = useState<number[]>([])
+  const [gameState, setGameState] = useState<GameState>('MEMORIZE')
+  const [score, setScore] = useState(0)
+  const [hits, setHits] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [attempts, setAttempts] = useState(0)
   const [timeLeft, setTimeLeft] = useState(
-    difficulty === 'EASY' ? 75 : difficulty === 'HARD' ? 45 : difficulty === 'CHAMPION' ? 35 : 55
-  );
-  const [startTime] = useState(Date.now());
-  const [levelStartTime, setLevelStartTime] = useState(0);
-  const timerHandleRef = useRef<number | null>(null);
-  const finishedRef = useRef(false);
+    difficulty === 'EASY' ? 75 : difficulty === 'HARD' ? 45 : difficulty === 'CHAMPION' ? 35 : 55,
+  )
+  const [startTime] = useState(Date.now())
+  const [levelStartTime, setLevelStartTime] = useState(0)
+  const timerHandleRef = useRef<number | null>(null)
+  const finishedRef = useRef(false)
 
-  const gridSide = level <= 2 ? 3 : level <= 10 ? 4 : 5;
-  const totalCells = gridSide * gridSide;
+  const gridSide = level <= 2 ? 3 : level <= 10 ? 4 : 5
+  const totalCells = gridSide * gridSide
 
   const startRound = useCallback((targetLevel: number) => {
-    if (timerHandleRef.current) clearTimeout(timerHandleRef.current);
+    if (timerHandleRef.current) clearTimeout(timerHandleRef.current)
 
-    const side = targetLevel <= 2 ? 3 : targetLevel <= 10 ? 4 : 5;
-    const cells = side * side;
-    const targetCount = Math.min(cells - 2, Math.max(3, 2 + Math.ceil(targetLevel * 0.6)));
+    const side = targetLevel <= 2 ? 3 : targetLevel <= 10 ? 4 : 5
+    const cells = side * side
+    const targetCount = Math.min(cells - 2, Math.max(3, 2 + Math.ceil(targetLevel * 0.6)))
 
-    const newSequence: number[] = [];
+    const newSequence: number[] = []
     while (newSequence.length < targetCount) {
-      const idx = Math.floor(Math.random() * cells);
-      if (!newSequence.includes(idx)) newSequence.push(idx);
+      const idx = Math.floor(Math.random() * cells)
+      if (!newSequence.includes(idx)) newSequence.push(idx)
     }
 
-    setSequence(newSequence);
-    setUserSelection([]);
-    setGameState('MEMORIZE');
+    setSequence(newSequence)
+    setUserSelection([])
+    setGameState('MEMORIZE')
 
-    const memorizeMs = Math.max(900, 2100 - targetLevel * 55 + targetCount * 80);
+    const memorizeMs = Math.max(900, 2100 - targetLevel * 55 + targetCount * 80)
     timerHandleRef.current = window.setTimeout(() => {
-      setGameState('PLAY');
-      setLevelStartTime(Date.now());
-    }, memorizeMs);
-  }, []);
+      setGameState('PLAY')
+      setLevelStartTime(Date.now())
+    }, memorizeMs)
+  }, [])
 
   useEffect(() => {
-    startRound(initialAdaptiveLevel);
+    startRound(initialAdaptiveLevel)
     return () => {
-      if (timerHandleRef.current) clearTimeout(timerHandleRef.current);
-    };
+      if (timerHandleRef.current) clearTimeout(timerHandleRef.current)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [])
 
   useEffect(() => {
     if (timeLeft <= 0 && !finishedRef.current) {
-      finishedRef.current = true;
-      audio.playComplete();
-      const accuracy = attempts > 0 ? hits / attempts : 0;
-      onFinish(score, accuracy, Date.now() - startTime, level);
-      return;
+      finishedRef.current = true
+      audio.playComplete()
+      const accuracy = attempts > 0 ? hits / attempts : 0
+      onFinish(score, accuracy, Date.now() - startTime, level)
+      return
     }
 
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 5 && t > 1) audio.playTick();
-        return Math.max(0, t - 1);
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft, onFinish, score, hits, attempts, startTime, level]);
+        if (t <= 5 && t > 1) audio.playTick()
+        return Math.max(0, t - 1)
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [timeLeft, onFinish, score, hits, attempts, startTime, level])
 
   const handleTileClick = (idx: number) => {
-    if (gameState !== 'PLAY' || userSelection.includes(idx) || finishedRef.current) return;
+    if (gameState !== 'PLAY' || userSelection.includes(idx) || finishedRef.current) return
 
-    setAttempts((a) => a + 1);
+    setAttempts((a) => a + 1)
 
     if (sequence.includes(idx)) {
-      audio.playCorrect();
-      setHits((h) => h + 1);
-      const nextStreak = streak + 1;
-      setStreak(nextStreak);
-      const nextSelection = [...userSelection, idx];
-      setUserSelection(nextSelection);
+      audio.playCorrect()
+      setHits((h) => h + 1)
+      const nextStreak = streak + 1
+      setStreak(nextStreak)
+      const nextSelection = [...userSelection, idx]
+      setUserSelection(nextSelection)
 
       if (nextSelection.length === sequence.length) {
-        const timeTaken = Date.now() - levelStartTime;
-        const isFast = timeTaken < 1400 + sequence.length * 180;
-        const jump = isFast ? 2 : 1;
-        const nextLv = Math.min(20, level + jump);
+        const timeTaken = Date.now() - levelStartTime
+        const isFast = timeTaken < 1400 + sequence.length * 180
+        const jump = isFast ? 2 : 1
+        const nextLv = Math.min(20, level + jump)
 
-        setScore((s) => s + level * 15 * jump);
-        setLevel(nextLv);
-        onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak });
-        setGameState('FEEDBACK');
+        setScore((s) => s + level * 15 * jump)
+        setLevel(nextLv)
+        onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+        setGameState('FEEDBACK')
         timerHandleRef.current = window.setTimeout(() => {
-          startRound(nextLv);
-        }, 350);
+          startRound(nextLv)
+        }, 350)
       } else {
-        onLiveProgress?.({ adaptiveLevel: level, streak: nextStreak });
+        onLiveProgress?.({ adaptiveLevel: level, streak: nextStreak })
       }
     } else {
-      audio.playWrong();
-      setStreak(0);
-      setGameState('FEEDBACK');
-      const nextLv = Math.max(1, level - 1);
-      setLevel(nextLv);
+      audio.playWrong()
+      setStreak(0)
+      setGameState('FEEDBACK')
+      const nextLv = Math.max(1, level - 1)
+      setLevel(nextLv)
       timerHandleRef.current = window.setTimeout(() => {
-        startRound(nextLv);
-      }, 950);
+        startRound(nextLv)
+      }, 950)
     }
-  };
+  }
 
   return (
     <div className="flex flex-col items-center max-w-sm mx-auto">
@@ -154,7 +159,9 @@ export default function GridMemory({
         </div>
 
         <div className="flex flex-col items-end">
-          <span className="text-[10px] font-black opacity-50 uppercase tracking-widest">Pontos</span>
+          <span className="text-[10px] font-black opacity-50 uppercase tracking-widest">
+            Pontos
+          </span>
           <span className="font-black text-2xl text-brand-blue tabular-nums">{score}</span>
         </div>
       </div>
@@ -172,7 +179,9 @@ export default function GridMemory({
         )}
         {gameState === 'FEEDBACK' && (
           <motion.span
-            className={userSelection.length === sequence.length ? 'text-brand-green' : 'text-brand-red'}
+            className={
+              userSelection.length === sequence.length ? 'text-brand-green' : 'text-brand-red'
+            }
             initial={{ opacity: 0, scale: 1.05 }}
             animate={{ opacity: 1, scale: 1 }}
           >
@@ -187,8 +196,8 @@ export default function GridMemory({
       >
         {Array.from({ length: totalCells }).map((_, i) => {
           const isHighlighted =
-            sequence.includes(i) && (gameState === 'MEMORIZE' || gameState === 'FEEDBACK');
-          const isSelected = userSelection.includes(i);
+            sequence.includes(i) && (gameState === 'MEMORIZE' || gameState === 'FEEDBACK')
+          const isSelected = userSelection.includes(i)
 
           return (
             <button
@@ -203,7 +212,7 @@ export default function GridMemory({
                 ${gameState === 'FEEDBACK' && sequence.includes(i) && !isSelected ? 'bg-brand-orange' : ''}
               `}
             />
-          );
+          )
         })}
       </div>
 
@@ -218,5 +227,5 @@ export default function GridMemory({
         ))}
       </div>
     </div>
-  );
+  )
 }

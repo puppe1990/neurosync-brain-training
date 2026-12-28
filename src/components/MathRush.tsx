@@ -3,19 +3,30 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion } from 'motion/react';
-import { IconMap } from '../icons';
-import { Difficulty } from '../types';
-import { audio } from '../lib/audio';
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { motion } from 'motion/react'
+import { IconMap } from '../icons'
+import { Difficulty } from '../types'
+import { audio } from '../lib/audio'
+import {
+  createMathQuestion,
+  createSeededRandom,
+  getMathRushSeconds,
+  type RandomSource,
+} from '../lib/mathQuestions'
 
 interface MathRushProps {
-  difficulty: Difficulty;
-  initialAdaptiveLevel?: number;
-  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void;
-  onFinish: (score: number, accuracy: number, timeSpent: number, finalAdaptiveLevel?: number) => void;
-  isDaily?: boolean;
-  seed?: number;
+  difficulty: Difficulty
+  initialAdaptiveLevel?: number
+  onLiveProgress?: (info: { adaptiveLevel: number; streak?: number }) => void
+  onFinish: (
+    score: number,
+    accuracy: number,
+    timeSpent: number,
+    finalAdaptiveLevel?: number,
+  ) => void
+  isDaily?: boolean
+  seed?: number
 }
 
 export default function MathRush({
@@ -26,171 +37,107 @@ export default function MathRush({
   isDaily,
   seed,
 }: MathRushProps) {
-  const [question, setQuestion] = useState<{ text: string; answer: number } | null>(null);
-  const [userInput, setUserInput] = useState('');
-  const [solvedCount, setSolvedCount] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel);
+  const [question, setQuestion] = useState<{ text: string; answer: number } | null>(null)
+  const [userInput, setUserInput] = useState('')
+  const [solvedCount, setSolvedCount] = useState(0)
+  const [mistakes, setMistakes] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
 
-  const seedRef = useRef(seed || 0);
-  const seededRandom = useCallback(() => {
-    if (!seed) return Math.random();
-    seedRef.current = (seedRef.current * 9301 + 49297) % 233280;
-    return seedRef.current / 233280;
-  }, [seed]);
+  const rngRef = useRef<RandomSource>(seed ? createSeededRandom(seed) : Math.random)
 
-  const getInitialTime = () => {
-    if (isDaily) return 60;
-    if (difficulty === 'EASY') return 45;
-    if (difficulty === 'HARD') return 30;
-    if (difficulty === 'CHAMPION') return 25;
-    return 40;
-  };
-
-  const [timeLeft, setTimeLeft] = useState(getInitialTime());
-  const [startTime] = useState(Date.now());
-  const finishedRef = useRef(false);
+  const [timeLeft, setTimeLeft] = useState(() => getMathRushSeconds(difficulty, Boolean(isDaily)))
+  const [startTime] = useState(Date.now())
+  const finishedRef = useRef(false)
 
   const generateQuestion = useCallback(
     (levelOverride?: number) => {
-      const lv = levelOverride ?? adaptiveLevel;
-      const ops = ['+', '-'];
-      if (lv >= 3) ops.push('*');
-      if (lv >= 6) ops.push('/');
-
-      const rng = seed ? seededRandom : Math.random;
-      const op = ops[Math.floor(rng() * ops.length)];
-      let a = 0;
-      let b = 0;
-      let text = '';
-      let ans = 0;
-
-      if (lv >= 11 && rng() < 0.35) {
-        // Two-step arithmetic expression at high adaptive tiers
-        const x = Math.floor(rng() * (6 + Math.floor(lv / 2))) + 2;
-        const y = Math.floor(rng() * 8) + 2;
-        const z = Math.floor(rng() * 9) + 1;
-        if (rng() < 0.5) {
-          text = `${x} × ${y} + ${z}`;
-          ans = x * y + z;
-        } else {
-          const prod = x * y;
-          const sub = Math.min(prod - 1, z);
-          text = `${x} × ${y} - ${sub}`;
-          ans = prod - sub;
-        }
-      } else if (op === '/') {
-        const quotient = Math.floor(rng() * (5 + Math.floor(lv / 2))) + 2;
-        const divisor = Math.floor(rng() * (4 + Math.floor(lv / 3))) + 2;
-        a = quotient * divisor;
-        b = divisor;
-        text = `${a} ÷ ${b}`;
-        ans = quotient;
-      } else if (op === '*') {
-        const maxA = 6 + Math.floor(lv * 0.8);
-        const maxB = 5 + Math.floor(lv * 0.5);
-        a = Math.floor(rng() * maxA) + 2;
-        b = Math.floor(rng() * maxB) + 2;
-        text = `${a} × ${b}`;
-        ans = a * b;
-      } else {
-        const maxNum = 15 + lv * 8;
-        a = Math.floor(rng() * maxNum) + 2;
-        b = Math.floor(rng() * maxNum) + 2;
-        if (op === '-' && b > a && lv < 8) {
-          [a, b] = [b, a];
-        }
-        text = `${a} ${op} ${b}`;
-        ans = op === '+' ? a + b : a - b;
-      }
-
-      setQuestion({ text, answer: ans });
-      setUserInput('');
+      setQuestion(createMathQuestion(levelOverride ?? adaptiveLevel, rngRef.current))
+      setUserInput('')
     },
-    [adaptiveLevel, seed, seededRandom]
-  );
+    [adaptiveLevel],
+  )
 
   useEffect(() => {
-    generateQuestion(initialAdaptiveLevel);
+    generateQuestion(initialAdaptiveLevel)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [])
 
   useEffect(() => {
     if (timeLeft <= 0 && !finishedRef.current) {
-      finishedRef.current = true;
-      audio.playComplete();
-      const timeSpent = Date.now() - startTime;
-      const totalAttempted = solvedCount + mistakes;
-      const accuracy = totalAttempted > 0 ? solvedCount / totalAttempted : 0;
-      const weightedScore = solvedCount * (90 + adaptiveLevel * 10);
-      onFinish(weightedScore, accuracy, timeSpent, adaptiveLevel);
-      return;
+      finishedRef.current = true
+      audio.playComplete()
+      const timeSpent = Date.now() - startTime
+      const totalAttempted = solvedCount + mistakes
+      const accuracy = totalAttempted > 0 ? solvedCount / totalAttempted : 0
+      const weightedScore = solvedCount * (90 + adaptiveLevel * 10)
+      onFinish(weightedScore, accuracy, timeSpent, adaptiveLevel)
+      return
     }
 
     const timer = setInterval(() => {
       setTimeLeft((t) => {
-        if (t <= 5 && t > 1) audio.playTick();
-        return Math.max(0, t - 1);
-      });
-    }, 1000);
+        if (t <= 5 && t > 1) audio.playTick()
+        return Math.max(0, t - 1)
+      })
+    }, 1000)
 
-    return () => clearInterval(timer);
-  }, [timeLeft, solvedCount, mistakes, startTime, onFinish, adaptiveLevel]);
+    return () => clearInterval(timer)
+  }, [timeLeft, solvedCount, mistakes, startTime, onFinish, adaptiveLevel])
 
   const handleInput = useCallback(
     (val: string) => {
-      if (!question || finishedRef.current) return;
+      if (!question || finishedRef.current) return
 
-      const parsed = parseInt(val, 10);
+      const parsed = parseInt(val, 10)
       if (!Number.isNaN(parsed) && parsed === question.answer) {
-        audio.playCorrect();
-        const nextStreak = streak + 1;
-        setSolvedCount((s) => s + 1);
-        setStreak(nextStreak);
+        audio.playCorrect()
+        const nextStreak = streak + 1
+        setSolvedCount((s) => s + 1)
+        setStreak(nextStreak)
 
-        let nextLv = adaptiveLevel;
+        let nextLv = adaptiveLevel
         if (nextStreak % 3 === 0) {
-          nextLv = Math.min(20, adaptiveLevel + 1);
-          setAdaptiveLevel(nextLv);
+          nextLv = Math.min(20, adaptiveLevel + 1)
+          setAdaptiveLevel(nextLv)
         }
-        onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak });
-        generateQuestion(nextLv);
+        onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+        generateQuestion(nextLv)
       } else {
-        setUserInput(val);
-        const ansStr = question.answer.toString();
-        const isMismatchPrefix = val.length > 0 && !ansStr.startsWith(val) && val !== '-';
+        setUserInput(val)
+        const ansStr = question.answer.toString()
+        const isMismatchPrefix = val.length > 0 && !ansStr.startsWith(val) && val !== '-'
         if (val.length >= ansStr.length || isMismatchPrefix) {
           setTimeout(() => {
             if (parseInt(val, 10) !== question.answer) {
-              audio.playWrong();
-              setUserInput('');
-              setMistakes((m) => m + 1);
-              setStreak(0);
-              setAdaptiveLevel((lv) => Math.max(1, lv - 1));
+              audio.playWrong()
+              setUserInput('')
+              setMistakes((m) => m + 1)
+              setStreak(0)
+              setAdaptiveLevel((lv) => Math.max(1, lv - 1))
             }
-          }, 150);
+          }, 150)
         }
       }
     },
-    [question, streak, adaptiveLevel, generateQuestion]
-  );
+    [question, streak, adaptiveLevel, generateQuestion, onLiveProgress],
+  )
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key >= '0' && e.key <= '9') {
-        handleInput(userInput + e.key);
+        handleInput(userInput + e.key)
       } else if (e.key === '-' && userInput === '') {
-        setUserInput('-');
+        setUserInput('-')
       } else if (e.key === 'Backspace') {
-        setUserInput((prev) => prev.slice(0, -1));
+        setUserInput((prev) => prev.slice(0, -1))
       } else if (e.key === 'Escape') {
-        setUserInput('');
+        setUserInput('')
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleInput, userInput]);
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleInput, userInput])
 
   return (
     <div className="flex flex-col items-center max-w-sm mx-auto">
@@ -246,9 +193,9 @@ export default function MathRush({
           <button
             key={btn}
             onClick={() => {
-              if (btn === 'CLR') setUserInput('');
-              else if (btn === '-') setUserInput((prev) => (prev === '' ? '-' : prev));
-              else handleInput(userInput + btn);
+              if (btn === 'CLR') setUserInput('')
+              else if (btn === '-') setUserInput((prev) => (prev === '' ? '-' : prev))
+              else handleInput(userInput + btn)
             }}
             className={`
               p-4 border-4 border-black rounded-xl font-black text-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-y-[2px] active:shadow-none
@@ -264,5 +211,5 @@ export default function MathRush({
         {userInput || '??'}
       </div>
     </div>
-  );
+  )
 }

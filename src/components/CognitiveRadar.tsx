@@ -3,54 +3,54 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { COGNITIVE_CATEGORIES, CognitiveCategory } from '../types';
+import { COGNITIVE_CATEGORIES, CognitiveCategory } from '../types'
 
 interface CognitiveRadarProps {
-  userScores: Record<CognitiveCategory, number>;
-  cohortScores: Record<CognitiveCategory, number>;
-  size?: number;
+  userScores: Record<CognitiveCategory, number>
+  cohortScores: Record<CognitiveCategory, number>
+  size?: number
 }
 
 const SHORT_LABELS: Record<CognitiveCategory, string> = {
-  'Memória': 'Memória',
+  Memória: 'Memória',
   'Resolução de Problemas': 'Problemas',
   'Agilidade Mental': 'Agilidade',
-  'Foco': 'Foco',
-  'Emoção': 'Emoção',
-  'Linguagem': 'Linguagem',
-};
+  Foco: 'Foco',
+  Emoção: 'Emoção',
+  Linguagem: 'Linguagem',
+}
 
 export default function CognitiveRadar({
   userScores,
   cohortScores,
   size = 280,
 }: CognitiveRadarProps) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = size * 0.34;
-  const count = COGNITIVE_CATEGORIES.length;
+  const cx = size / 2
+  const cy = size / 2
+  const radius = size * 0.34
+  const count = COGNITIVE_CATEGORIES.length
 
   const getPoint = (index: number, value: number) => {
-    const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
-    const r = (Math.max(0, Math.min(1000, value)) / 1000) * radius;
+    const angle = (Math.PI * 2 * index) / count - Math.PI / 2
+    const r = (Math.max(0, Math.min(1000, value)) / 1000) * radius
     return {
       x: cx + r * Math.cos(angle),
       y: cy + r * Math.sin(angle),
-    };
-  };
+    }
+  }
 
   const toPath = (values: number[]) =>
     values
       .map((val, idx) => {
-        const pt = getPoint(idx, val);
-        return `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+        const pt = getPoint(idx, val)
+        return `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
       })
-      .join(' ') + ' Z';
+      .join(' ') + ' Z'
 
-  const userPath = toPath(COGNITIVE_CATEGORIES.map((c) => userScores[c] || 0));
-  const cohortPath = toPath(COGNITIVE_CATEGORIES.map((c) => cohortScores[c] || 0));
+  const userPath = toPath(COGNITIVE_CATEGORIES.map((c) => userScores[c] || 0))
+  const cohortPath = toPath(COGNITIVE_CATEGORIES.map((c) => cohortScores[c] || 0))
 
-  const rings = [250, 500, 750, 1000];
+  const rings = [250, 500, 750, 1000]
 
   return (
     <div className="flex flex-col items-center">
@@ -75,18 +75,11 @@ export default function CognitiveRadar({
 
         {/* Axes */}
         {COGNITIVE_CATEGORIES.map((cat, idx) => {
-          const outer = getPoint(idx, 1000);
-          const labelPt = getPoint(idx, 1240);
+          const outer = getPoint(idx, 1000)
+          const labelPt = getPoint(idx, 1240)
           return (
             <g key={cat}>
-              <line
-                x1={cx}
-                y1={cy}
-                x2={outer.x}
-                y2={outer.y}
-                stroke="#d1d5db"
-                strokeWidth={1.5}
-              />
+              <line x1={cx} y1={cy} x2={outer.x} y2={outer.y} stroke="#d1d5db" strokeWidth={1.5} />
               <text
                 x={labelPt.x}
                 y={labelPt.y}
@@ -97,7 +90,7 @@ export default function CognitiveRadar({
                 {SHORT_LABELS[cat]}
               </text>
             </g>
-          );
+          )
         })}
 
         {/* Cohort Average Polygon */}
@@ -110,17 +103,12 @@ export default function CognitiveRadar({
         />
 
         {/* User PBS Polygon */}
-        <path
-          d={userPath}
-          fill="rgba(37, 99, 235, 0.25)"
-          stroke="#2563eb"
-          strokeWidth={3}
-        />
+        <path d={userPath} fill="rgba(37, 99, 235, 0.25)" stroke="#2563eb" strokeWidth={3} />
 
         {/* User Nodes */}
         {COGNITIVE_CATEGORIES.map((cat, idx) => {
-          const val = userScores[cat] || 0;
-          const pt = getPoint(idx, val);
+          const val = userScores[cat] || 0
+          const pt = getPoint(idx, val)
           return (
             <circle
               key={cat}
@@ -131,7 +119,7 @@ export default function CognitiveRadar({
               stroke="#000000"
               strokeWidth={2}
             />
-          );
+          )
         })}
       </svg>
 
@@ -146,5 +134,5 @@ export default function CognitiveRadar({
         </div>
       </div>
     </div>
-  );
+  )
 }

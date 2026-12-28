@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { IconMap } from './icons';
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { motion, AnimatePresence } from 'motion/react'
+import { IconMap } from './icons'
 import {
   COGNITIVE_CATEGORIES,
   Difficulty,
@@ -15,7 +15,7 @@ import {
   PuzzleResult,
   UserProfile,
   UserStats,
-} from './types';
+} from './types'
 import {
   ACHIEVEMENTS,
   calculateCategoryScores,
@@ -30,25 +30,26 @@ import {
   getRankForPbs,
   loadAndMigrateStats,
   resolveStartAdaptiveLevel,
+  saveStats,
   updateGameRating,
-} from './lib/pbs';
-import MathRush from './components/MathRush';
-import GridMemory from './components/GridMemory';
-import StroopTest from './components/StroopTest';
-import ShapeStack from './components/ShapeStack';
-import TutorialOverlay from './components/TutorialOverlay';
-import PatternPursuit from './components/PatternPursuit';
-import NeuralReact from './components/NeuralReact';
-import CognitiveRadar from './components/CognitiveRadar';
-import CalibrationModal from './components/CalibrationModal';
-import CohortRankingModal from './components/CohortRankingModal';
-import ProfileConfigModal from './components/ProfileConfigModal';
-import AchievementToast, { ToastAchievementItem } from './components/AchievementToast';
-import PbsEvolutionChart from './components/PbsEvolutionChart';
-import TimeAttack from './components/TimeAttack';
-import { exportCognitiveProfilePdf } from './lib/pdfExport';
+} from './lib/pbs'
+import MathRush from './components/MathRush'
+import GridMemory from './components/GridMemory'
+import StroopTest from './components/StroopTest'
+import ShapeStack from './components/ShapeStack'
+import TutorialOverlay from './components/TutorialOverlay'
+import PatternPursuit from './components/PatternPursuit'
+import NeuralReact from './components/NeuralReact'
+import CognitiveRadar from './components/CognitiveRadar'
+import CalibrationModal from './components/CalibrationModal'
+import CohortRankingModal from './components/CohortRankingModal'
+import ProfileConfigModal from './components/ProfileConfigModal'
+import AchievementToast, { ToastAchievementItem } from './components/AchievementToast'
+import PbsEvolutionChart from './components/PbsEvolutionChart'
+import TimeAttack from './components/TimeAttack'
+import { audio } from './lib/audio'
 
-type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS';
+type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS'
 
 const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
   { id: 'ADAPTIVE', label: 'ADAPTATIVO' },
@@ -56,45 +57,45 @@ const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
   { id: 'NORMAL', label: 'NORMAL' },
   { id: 'HARD', label: 'DIFÍCIL' },
   { id: 'CHAMPION', label: 'CAMPEÃO' },
-];
+]
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<View>('MENU');
-  const [selectedPuzzle, setSelectedPuzzle] = useState<PuzzleConfig | null>(null);
-  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('ADAPTIVE');
-  const [lastResult, setLastResult] = useState<PuzzleResult | null>(null);
-  const [showTutorial, setShowTutorial] = useState(false);
-  const [showCalibration, setShowCalibration] = useState(false);
-  const [showRanking, setShowRanking] = useState(false);
-  const [showConfig, setShowConfig] = useState(false);
-  const [musicEnabled, setMusicEnabled] = useState(false);
-  const [isDailyChallenge, setIsDailyChallenge] = useState(false);
-  const [circuitQueue, setCircuitQueue] = useState<PuzzleConfig[]>([]);
-  const [circuitIndex, setCircuitIndex] = useState(0);
-  const [stats, setStats] = useState<UserStats>(() => loadAndMigrateStats());
-  const [achievementToasts, setAchievementToasts] = useState<ToastAchievementItem[]>([]);
-  const [pdfExported, setPdfExported] = useState(false);
-  const seenAchievementsRef = useRef<Set<string>>(new Set(stats.unlockedAchievements));
+  const [currentView, setCurrentView] = useState<View>('MENU')
+  const [selectedPuzzle, setSelectedPuzzle] = useState<PuzzleConfig | null>(null)
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('ADAPTIVE')
+  const [lastResult, setLastResult] = useState<PuzzleResult | null>(null)
+  const [showTutorial, setShowTutorial] = useState(false)
+  const [showCalibration, setShowCalibration] = useState(false)
+  const [showRanking, setShowRanking] = useState(false)
+  const [showConfig, setShowConfig] = useState(false)
+  const [musicEnabled, setMusicEnabled] = useState(false)
+  const [isDailyChallenge, setIsDailyChallenge] = useState(false)
+  const [circuitQueue, setCircuitQueue] = useState<PuzzleConfig[]>([])
+  const [circuitIndex, setCircuitIndex] = useState(0)
+  const [stats, setStats] = useState<UserStats>(() => loadAndMigrateStats())
+  const [achievementToasts, setAchievementToasts] = useState<ToastAchievementItem[]>([])
+  const [pdfExported, setPdfExported] = useState(false)
+  const seenAchievementsRef = useRef<Set<string>>(new Set(stats.unlockedAchievements))
 
   const getDailySeed = () => {
-    const date = new Date();
-    return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
-  };
+    const date = new Date()
+    return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
+  }
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const isChallengeDoneToday = stats.lastChallengeDate === todayStr;
+  const todayStr = new Date().toISOString().split('T')[0]
+  const isChallengeDoneToday = stats.lastChallengeDate === todayStr
 
   useEffect(() => {
-    localStorage.setItem('neurosync_stats', JSON.stringify(stats));
-  }, [stats]);
+    saveStats(stats)
+  }, [stats])
 
   useEffect(() => {
     const newlyUnlocked = stats.unlockedAchievements.filter(
-      (id) => !seenAchievementsRef.current.has(id)
-    );
-    if (newlyUnlocked.length === 0) return;
+      (id) => !seenAchievementsRef.current.has(id),
+    )
+    if (newlyUnlocked.length === 0) return
 
-    newlyUnlocked.forEach((id) => seenAchievementsRef.current.add(id));
+    newlyUnlocked.forEach((id) => seenAchievementsRef.current.add(id))
 
     const newItems: ToastAchievementItem[] = newlyUnlocked
       .map((id) => ACHIEVEMENTS.find((a) => a.id === id))
@@ -102,23 +103,21 @@ export default function App() {
       .map((achievement) => ({
         instanceId: `${achievement.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         achievement,
-      }));
+      }))
 
     if (newItems.length > 0) {
-      import('./lib/audio').then(({ audio }) => {
-        audio.playAchievement();
-      });
+      audio.playAchievement()
       setAchievementToasts((prev) => {
-        const existingIds = new Set(prev.map((t) => t.achievement.id));
-        const deduped = newItems.filter((item) => !existingIds.has(item.achievement.id));
-        return [...prev, ...deduped];
-      });
+        const existingIds = new Set(prev.map((t) => t.achievement.id))
+        const deduped = newItems.filter((item) => !existingIds.has(item.achievement.id))
+        return [...prev, ...deduped]
+      })
     }
-  }, [stats.unlockedAchievements]);
+  }, [stats.unlockedAchievements])
 
   const dismissToast = useCallback((instanceId: string) => {
-    setAchievementToasts((prev) => prev.filter((t) => t.instanceId !== instanceId));
-  }, []);
+    setAchievementToasts((prev) => prev.filter((t) => t.instanceId !== instanceId))
+  }, [])
 
   const handleLiveProgress = useCallback(
     (startAdaptiveLevel: number, info: { adaptiveLevel: number; streak?: number }) => {
@@ -127,43 +126,39 @@ export default function App() {
           startAdaptiveLevel,
           adaptiveLevel: info.adaptiveLevel,
           streak: info.streak,
-        });
+        })
         if (nextUnlocked.length === prev.unlockedAchievements.length) {
-          return prev;
+          return prev
         }
         return {
           ...prev,
           unlockedAchievements: nextUnlocked,
-        };
-      });
+        }
+      })
     },
-    []
-  );
+    [],
+  )
 
   useEffect(() => {
-    import('./lib/audio').then(({ audio }) => {
-      audio.setMusicMode(currentView === 'TRAINING' ? 'upbeat' : 'calm');
-    });
-  }, [currentView]);
+    audio.setMusicMode(currentView === 'TRAINING' ? 'upbeat' : 'calm')
+  }, [currentView])
 
   const toggleMusic = () => {
-    import('./lib/audio').then(({ audio }) => {
-      const newState = !musicEnabled;
-      setMusicEnabled(newState);
-      audio.setMusicEnabled(newState);
-    });
-  };
+    const newState = !musicEnabled
+    setMusicEnabled(newState)
+    audio.setMusicEnabled(newState)
+  }
 
-  const categoryScores = calculateCategoryScores(stats.gameRatings);
-  const cohortBenchmarks = getCohortBenchmarks(stats.profile);
-  const cohortPercentile = getCohortPercentile(stats.overallPbs, cohortBenchmarks.overallAvg);
-  const overallRank = getRankForPbs(stats.overallPbs);
+  const categoryScores = calculateCategoryScores(stats.gameRatings)
+  const cohortBenchmarks = getCohortBenchmarks(stats.profile)
+  const cohortPercentile = getCohortPercentile(stats.overallPbs, cohortBenchmarks.overallAvg)
+  const overallRank = getRankForPbs(stats.overallPbs)
 
   const handleCalibrationComplete = (updatedProfile: UserProfile, calibratedLevel: number) => {
     setStats((prev) => {
-      const nextRatings: Record<string, GameRating> = { ...prev.gameRatings };
+      const nextRatings: Record<string, GameRating> = { ...prev.gameRatings }
       for (const puzzle of PUZZLES) {
-        const existing = nextRatings[puzzle.id];
+        const existing = nextRatings[puzzle.id]
         if (!existing) {
           nextRatings[puzzle.id] = {
             puzzleId: puzzle.id,
@@ -173,12 +168,12 @@ export default function App() {
             gamesPlayed: 0,
             history: [],
             lastDelta: 0,
-          };
+          }
         } else {
           nextRatings[puzzle.id] = {
             ...existing,
             adaptiveLevel: Math.max(existing.adaptiveLevel, calibratedLevel),
-          };
+          }
         }
       }
 
@@ -186,55 +181,55 @@ export default function App() {
         ...prev,
         profile: updatedProfile,
         gameRatings: nextRatings,
-      };
+      }
       return {
         ...draft,
         unlockedAchievements: evaluateAchievements(draft),
-      };
-    });
-    setShowCalibration(false);
-  };
+      }
+    })
+    setShowCalibration(false)
+  }
 
   const handleFinishPuzzle = (
     rawScore: number,
     accuracy: number,
     timeSpent: number,
-    finalAdaptiveLevel?: number
+    finalAdaptiveLevel?: number,
   ) => {
-    if (!selectedPuzzle) return;
+    if (!selectedPuzzle) return
 
-    const clampedAccuracy = Math.max(0, Math.min(1, accuracy));
-    const existingRating = stats.gameRatings[selectedPuzzle.id];
-    const startAdaptiveLv = resolveStartAdaptiveLevel(selectedDifficulty, existingRating);
-    const effectiveEndLv = finalAdaptiveLevel ?? startAdaptiveLv;
+    const clampedAccuracy = Math.max(0, Math.min(1, accuracy))
+    const existingRating = stats.gameRatings[selectedPuzzle.id]
+    const startAdaptiveLv = resolveStartAdaptiveLevel(selectedDifficulty, existingRating)
+    const effectiveEndLv = finalAdaptiveLevel ?? startAdaptiveLv
 
     const sessionPbs = computeSessionPbs(
       selectedPuzzle.id,
       rawScore,
       clampedAccuracy,
       effectiveEndLv,
-      selectedDifficulty
-    );
+      selectedDifficulty,
+    )
 
     const nextAdaptiveLevel =
       selectedDifficulty === 'ADAPTIVE'
         ? computeNextAdaptiveLevel(effectiveEndLv, sessionPbs, clampedAccuracy)
-        : existingRating?.adaptiveLevel || startAdaptiveLv;
+        : existingRating?.adaptiveLevel || startAdaptiveLv
 
     const updatedRating = updateGameRating(
       existingRating,
       selectedPuzzle.id,
       sessionPbs,
-      nextAdaptiveLevel
-    );
+      nextAdaptiveLevel,
+    )
 
     const nextGameRatings = {
       ...stats.gameRatings,
       [selectedPuzzle.id]: updatedRating,
-    };
+    }
 
-    const nextOverallPbs = calculateOverallPbs(nextGameRatings);
-    const overallDelta = stats.overallPbs > 0 ? nextOverallPbs - stats.overallPbs : nextOverallPbs;
+    const nextOverallPbs = calculateOverallPbs(nextGameRatings)
+    const overallDelta = stats.overallPbs > 0 ? nextOverallPbs - stats.overallPbs : nextOverallPbs
 
     const result: PuzzleResult = {
       puzzleId: selectedPuzzle.id,
@@ -250,20 +245,18 @@ export default function App() {
       timeSpent,
       accuracy: clampedAccuracy,
       timestamp: new Date().toISOString(),
-    };
+    }
 
-    setLastResult(result);
+    setLastResult(result)
     setStats((prev) => {
-      const bestScores = { ...prev.bestScores };
+      const bestScores = { ...prev.bestScores }
       if ((bestScores[result.puzzleId] || 0) < rawScore) {
-        bestScores[result.puzzleId] = rawScore;
+        bestScores[result.puzzleId] = rawScore
       }
 
-      const isDaily = isDailyChallenge && selectedPuzzle.id === 'math-rush';
+      const isDaily = isDailyChallenge && selectedPuzzle.id === 'math-rush'
       const streakUpdate =
-        isDaily && prev.lastChallengeDate !== todayStr
-          ? prev.dailyStreak + 1
-          : prev.dailyStreak;
+        isDaily && prev.lastChallengeDate !== todayStr ? prev.dailyStreak + 1 : prev.dailyStreak
 
       const updated: UserStats = {
         ...prev,
@@ -281,50 +274,50 @@ export default function App() {
             overallPbsAfter: nextOverallPbs,
           },
         ],
-      };
+      }
 
       return {
         ...updated,
         unlockedAchievements: evaluateAchievements(updated, result),
-      };
-    });
+      }
+    })
 
-    setIsDailyChallenge(false);
-    setCurrentView('RESULTS');
-  };
+    setIsDailyChallenge(false)
+    setCurrentView('RESULTS')
+  }
 
   const startCircuit = () => {
     // Pick 3 puzzles prioritizing unplayed or lowest PBS to balance all 6 cognitive areas
     const sorted = [...PUZZLES].sort((a, b) => {
-      const aPbs = stats.gameRatings[a.id]?.pbs || 0;
-      const bPbs = stats.gameRatings[b.id]?.pbs || 0;
-      return aPbs - bPbs;
-    });
-    const queue = sorted.slice(0, 3);
-    setCircuitQueue(queue);
-    setCircuitIndex(0);
-    setSelectedPuzzle(queue[0]);
-    setSelectedDifficulty('ADAPTIVE');
-    setIsDailyChallenge(false);
-    setCurrentView('TRAINING');
-  };
+      const aPbs = stats.gameRatings[a.id]?.pbs || 0
+      const bPbs = stats.gameRatings[b.id]?.pbs || 0
+      return aPbs - bPbs
+    })
+    const queue = sorted.slice(0, 3)
+    setCircuitQueue(queue)
+    setCircuitIndex(0)
+    setSelectedPuzzle(queue[0])
+    setSelectedDifficulty('ADAPTIVE')
+    setIsDailyChallenge(false)
+    setCurrentView('TRAINING')
+  }
 
   const handleNextInCircuit = () => {
-    const nextIdx = circuitIndex + 1;
+    const nextIdx = circuitIndex + 1
     if (nextIdx < circuitQueue.length) {
-      setCircuitIndex(nextIdx);
-      setSelectedPuzzle(circuitQueue[nextIdx]);
-      setSelectedDifficulty('ADAPTIVE');
-      setCurrentView('TRAINING');
+      setCircuitIndex(nextIdx)
+      setSelectedPuzzle(circuitQueue[nextIdx])
+      setSelectedDifficulty('ADAPTIVE')
+      setCurrentView('TRAINING')
     } else {
-      setCircuitQueue([]);
-      setCircuitIndex(0);
-      setCurrentView('STATS');
+      setCircuitQueue([])
+      setCircuitIndex(0)
+      setCurrentView('STATS')
     }
-  };
+  }
 
-  const hasMoreInCircuit = circuitQueue.length > 0 && circuitIndex + 1 < circuitQueue.length;
-  const isCircuitFinished = circuitQueue.length > 0 && circuitIndex + 1 === circuitQueue.length;
+  const hasMoreInCircuit = circuitQueue.length > 0 && circuitIndex + 1 < circuitQueue.length
+  const isCircuitFinished = circuitQueue.length > 0 && circuitIndex + 1 === circuitQueue.length
 
   return (
     <div className="min-h-screen flex flex-col font-sans overflow-x-hidden p-4 md:p-8">
@@ -333,8 +326,8 @@ export default function App() {
         <div
           className="flex items-center gap-4 cursor-pointer"
           onClick={() => {
-            setCircuitQueue([]);
-            setCurrentView('MENU');
+            setCircuitQueue([])
+            setCurrentView('MENU')
           }}
         >
           <motion.div
@@ -467,11 +460,11 @@ export default function App() {
                     <button
                       disabled={isChallengeDoneToday}
                       onClick={() => {
-                        setCircuitQueue([]);
-                        setSelectedPuzzle(PUZZLES.find((p) => p.id === 'math-rush') || PUZZLES[0]);
-                        setSelectedDifficulty('ADAPTIVE');
-                        setIsDailyChallenge(true);
-                        setCurrentView('TRAINING');
+                        setCircuitQueue([])
+                        setSelectedPuzzle(PUZZLES.find((p) => p.id === 'math-rush') || PUZZLES[0])
+                        setSelectedDifficulty('ADAPTIVE')
+                        setIsDailyChallenge(true)
+                        setCurrentView('TRAINING')
                       }}
                       className={`brutalist-button w-full text-center ${
                         isChallengeDoneToday ? 'opacity-50 cursor-not-allowed' : ''
@@ -507,8 +500,8 @@ export default function App() {
 
                   <div className="space-y-3">
                     {COGNITIVE_CATEGORIES.map((cat) => {
-                      const val = categoryScores[cat] || 0;
-                      const cohortVal = cohortBenchmarks.categories[cat];
+                      const val = categoryScores[cat] || 0
+                      const cohortVal = cohortBenchmarks.categories[cat]
                       return (
                         <div key={cat}>
                           <div className="flex justify-between items-center text-[11px] font-black mb-1">
@@ -532,7 +525,7 @@ export default function App() {
                             />
                           </div>
                         </div>
-                      );
+                      )
                     })}
                   </div>
                 </div>
@@ -548,14 +541,14 @@ export default function App() {
                     'bg-brand-orange',
                     'bg-brand-blue',
                     'bg-amber-300',
-                  ];
-                  const color = colors[idx % colors.length];
-                  const isLightBg = idx === 1 || idx === 2 || idx === 5;
-                  const Icon = IconMap[puzzle.icon as keyof typeof IconMap];
-                  const rating = stats.gameRatings[puzzle.id];
-                  const gamePbs = rating?.pbs || 0;
-                  const adaptiveLv = rating?.adaptiveLevel || 3;
-                  const { tier } = getRankForPbs(gamePbs);
+                  ]
+                  const color = colors[idx % colors.length]
+                  const isLightBg = idx === 1 || idx === 2 || idx === 5
+                  const Icon = IconMap[puzzle.icon as keyof typeof IconMap]
+                  const rating = stats.gameRatings[puzzle.id]
+                  const gamePbs = rating?.pbs || 0
+                  const adaptiveLv = rating?.adaptiveLevel || 3
+                  const { tier } = getRankForPbs(gamePbs)
 
                   return (
                     <motion.div
@@ -572,10 +565,10 @@ export default function App() {
                       }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => {
-                        setCircuitQueue([]);
-                        setSelectedPuzzle(puzzle);
-                        setSelectedDifficulty('ADAPTIVE');
-                        setCurrentView('PUZZLE_DETAIL');
+                        setCircuitQueue([])
+                        setSelectedPuzzle(puzzle)
+                        setSelectedDifficulty('ADAPTIVE')
+                        setCurrentView('PUZZLE_DETAIL')
                       }}
                       className={`group cursor-pointer ${color} border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-shadow hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col`}
                     >
@@ -627,25 +620,23 @@ export default function App() {
 
                       <div
                         className={`mt-auto pt-3 border-t-2 flex items-center justify-between text-xs font-black uppercase tabular-nums ${
-                          isLightBg
-                            ? 'border-black/15 text-gray-900'
-                            : 'border-white/25 text-white'
+                          isLightBg ? 'border-black/15 text-gray-900' : 'border-white/25 text-white'
                         }`}
                       >
                         <span>{rating && rating.gamesPlayed > 0 ? tier.name : 'Sem patente'}</span>
                         <span>Nv. Adaptativo {adaptiveLv}</span>
                       </div>
                     </motion.div>
-                  );
+                  )
                 })}
 
                 {(() => {
-                  const timeAttackPuzzle = PUZZLES.find((p) => p.id === 'time-attack');
-                  if (!timeAttackPuzzle) return null;
-                  const taRating = stats.gameRatings['time-attack'];
-                  const taPbs = taRating?.pbs || 0;
-                  const taLv = taRating?.adaptiveLevel || 3;
-                  const { tier: taTier } = getRankForPbs(taPbs);
+                  const timeAttackPuzzle = PUZZLES.find((p) => p.id === 'time-attack')
+                  if (!timeAttackPuzzle) return null
+                  const taRating = stats.gameRatings['time-attack']
+                  const taPbs = taRating?.pbs || 0
+                  const taLv = taRating?.adaptiveLevel || 3
+                  const { tier: taTier } = getRankForPbs(taPbs)
 
                   return (
                     <motion.div
@@ -676,7 +667,9 @@ export default function App() {
                           </p>
                           <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-black uppercase text-white/95 tabular-nums">
                             <span>PBS: {taPbs > 0 ? taPbs : '—'}</span>
-                            <span>{taRating && taRating.gamesPlayed > 0 ? taTier.name : 'Sem patente'}</span>
+                            <span>
+                              {taRating && taRating.gamesPlayed > 0 ? taTier.name : 'Sem patente'}
+                            </span>
                             <span>Nv. Adaptativo {taLv}</span>
                           </div>
                         </div>
@@ -685,10 +678,10 @@ export default function App() {
                       <div className="flex sm:flex-col gap-2.5 w-full sm:w-auto shrink-0">
                         <button
                           onClick={() => {
-                            setCircuitQueue([]);
-                            setSelectedPuzzle(timeAttackPuzzle);
-                            setSelectedDifficulty('ADAPTIVE');
-                            setCurrentView('TRAINING');
+                            setCircuitQueue([])
+                            setSelectedPuzzle(timeAttackPuzzle)
+                            setSelectedDifficulty('ADAPTIVE')
+                            setCurrentView('TRAINING')
                           }}
                           className="flex-1 bg-brand-gold text-black border-4 border-black px-6 py-2.5 rounded-2xl font-black text-sm uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
                         >
@@ -696,10 +689,10 @@ export default function App() {
                         </button>
                         <button
                           onClick={() => {
-                            setCircuitQueue([]);
-                            setSelectedPuzzle(timeAttackPuzzle);
-                            setSelectedDifficulty('ADAPTIVE');
-                            setCurrentView('PUZZLE_DETAIL');
+                            setCircuitQueue([])
+                            setSelectedPuzzle(timeAttackPuzzle)
+                            setSelectedDifficulty('ADAPTIVE')
+                            setCurrentView('PUZZLE_DETAIL')
                           }}
                           className="flex-1 bg-white text-black border-4 border-black px-6 py-2 rounded-2xl font-black text-xs uppercase hover:bg-brand-yellow transition-colors whitespace-nowrap"
                         >
@@ -707,7 +700,7 @@ export default function App() {
                         </button>
                       </div>
                     </motion.div>
-                  );
+                  )
                 })()}
 
                 <motion.div
@@ -758,19 +751,19 @@ export default function App() {
               </button>
 
               {(() => {
-                const rating = stats.gameRatings[selectedPuzzle.id];
-                const gamePbs = rating?.pbs || 0;
-                const bestPbs = rating?.bestPbs || 0;
-                const adaptiveLv = rating?.adaptiveLevel || 3;
-                const { tier, progressToNext } = getRankForPbs(gamePbs);
+                const rating = stats.gameRatings[selectedPuzzle.id]
+                const gamePbs = rating?.pbs || 0
+                const bestPbs = rating?.bestPbs || 0
+                const adaptiveLv = rating?.adaptiveLevel || 3
+                const { tier, progressToNext } = getRankForPbs(gamePbs)
 
                 return (
                   <div className="bg-white brutalist-card p-6 sm:p-8">
                     <div className="flex items-center gap-5 mb-6">
                       <div className="w-20 h-20 bg-brand-blue border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] shrink-0">
                         {(() => {
-                          const Icon = IconMap[selectedPuzzle.icon as keyof typeof IconMap];
-                          return Icon ? <Icon size={38} className="text-white" /> : null;
+                          const Icon = IconMap[selectedPuzzle.icon as keyof typeof IconMap]
+                          return Icon ? <Icon size={38} className="text-white" /> : null
                         })()}
                       </div>
                       <div>
@@ -799,7 +792,9 @@ export default function App() {
                         </span>
                       </div>
 
-                      <div className={`p-4 border-4 border-black rounded-2xl ${tier.bgClass} ${tier.textClass}`}>
+                      <div
+                        className={`p-4 border-4 border-black rounded-2xl ${tier.bgClass} ${tier.textClass}`}
+                      >
                         <span className="block text-[10px] font-black uppercase opacity-75 mb-1">
                           Patente
                         </span>
@@ -825,7 +820,9 @@ export default function App() {
                       <div className="flex justify-between text-xs font-black uppercase mb-1.5">
                         <span>Progresso para próxima patente</span>
                         <span className="tabular-nums">
-                          {tier.nextMinPbs ? `${gamePbs} / ${tier.nextMinPbs} PBS` : 'Patente Máxima!'}
+                          {tier.nextMinPbs
+                            ? `${gamePbs} / ${tier.nextMinPbs} PBS`
+                            : 'Patente Máxima!'}
                         </span>
                       </div>
                       <div className="h-3 bg-white border-2 border-black rounded-full overflow-hidden">
@@ -873,7 +870,7 @@ export default function App() {
                       </button>
                     </div>
                   </div>
-                );
+                )
               })()}
 
               <AnimatePresence>
@@ -911,10 +908,10 @@ export default function App() {
                 {(() => {
                   const startLv = resolveStartAdaptiveLevel(
                     selectedDifficulty,
-                    stats.gameRatings[selectedPuzzle.id]
-                  );
+                    stats.gameRatings[selectedPuzzle.id],
+                  )
                   const liveCallback = (info: { adaptiveLevel: number; streak?: number }) =>
-                    handleLiveProgress(startLv, info);
+                    handleLiveProgress(startLv, info)
 
                   if (selectedPuzzle.id === 'math-rush') {
                     return (
@@ -926,7 +923,7 @@ export default function App() {
                         isDaily={isDailyChallenge}
                         seed={isDailyChallenge ? getDailySeed() : undefined}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'grid-memory') {
                     return (
@@ -936,7 +933,7 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'stroop-test') {
                     return (
@@ -946,7 +943,7 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'shape-stack') {
                     return (
@@ -956,7 +953,7 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'pattern-pursuit') {
                     return (
@@ -966,7 +963,7 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'neural-react') {
                     return (
@@ -976,7 +973,7 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
                   if (selectedPuzzle.id === 'time-attack') {
                     return (
@@ -986,17 +983,17 @@ export default function App() {
                         onLiveProgress={liveCallback}
                         onFinish={handleFinishPuzzle}
                       />
-                    );
+                    )
                   }
-                  return null;
+                  return null
                 })()}
               </div>
 
               <button
                 onClick={() => {
-                  setCircuitQueue([]);
-                  setCircuitIndex(0);
-                  setCurrentView('MENU');
+                  setCircuitQueue([])
+                  setCircuitIndex(0)
+                  setCurrentView('MENU')
                 }}
                 className="brutalist-button"
               >
@@ -1015,8 +1012,8 @@ export default function App() {
               className="max-w-lg mx-auto w-full text-center"
             >
               {(() => {
-                const updatedRating = stats.gameRatings[lastResult.puzzleId];
-                const gameRank = getRankForPbs(updatedRating?.pbs || lastResult.sessionPbs);
+                const updatedRating = stats.gameRatings[lastResult.puzzleId]
+                const gameRank = getRankForPbs(updatedRating?.pbs || lastResult.sessionPbs)
 
                 return (
                   <>
@@ -1134,7 +1131,7 @@ export default function App() {
                       </div>
                     )}
                   </>
-                );
+                )
               })()}
             </motion.div>
           )}
@@ -1171,13 +1168,16 @@ export default function App() {
                     Comparar Faixa
                   </button>
                   <button
-                    onClick={() => {
-                      exportCognitiveProfilePdf(stats);
-                      setPdfExported(true);
-                      window.setTimeout(() => setPdfExported(false), 2500);
+                    onClick={async () => {
+                      const { exportCognitiveProfilePdf } = await import('./lib/pdfExport')
+                      exportCognitiveProfilePdf(stats)
+                      setPdfExported(true)
+                      window.setTimeout(() => setPdfExported(false), 2500)
                     }}
                     className={`border-4 border-black rounded-xl px-5 py-2 font-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] uppercase text-xs active:translate-y-[2px] active:shadow-none transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                      pdfExported ? 'bg-brand-green text-black' : 'bg-brand-gold text-black hover:-translate-y-0.5'
+                      pdfExported
+                        ? 'bg-brand-green text-black'
+                        : 'bg-brand-gold text-black hover:-translate-y-0.5'
                     }`}
                   >
                     <IconMap.FileDown size={15} />
@@ -1252,9 +1252,9 @@ export default function App() {
 
                 <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 content-center">
                   {COGNITIVE_CATEGORIES.map((cat) => {
-                    const score = categoryScores[cat] || 0;
-                    const avg = cohortBenchmarks.categories[cat];
-                    const diff = score - avg;
+                    const score = categoryScores[cat] || 0
+                    const avg = cohortBenchmarks.categories[cat]
+                    const diff = score - avg
                     return (
                       <div key={cat} className="border-2 border-black rounded-2xl p-4 bg-gray-50">
                         <div className="flex justify-between items-start mb-2">
@@ -1282,7 +1282,7 @@ export default function App() {
                           )}
                         </div>
                       </div>
-                    );
+                    )
                   })}
                 </div>
               </div>
@@ -1294,9 +1294,9 @@ export default function App() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {PUZZLES.map((puzzle) => {
-                    const rating = stats.gameRatings[puzzle.id];
-                    const pbs = rating?.pbs || 0;
-                    const { tier, progressToNext } = getRankForPbs(pbs);
+                    const rating = stats.gameRatings[puzzle.id]
+                    const pbs = rating?.pbs || 0
+                    const { tier, progressToNext } = getRankForPbs(pbs)
                     return (
                       <div
                         key={puzzle.id}
@@ -1329,7 +1329,7 @@ export default function App() {
                           </div>
                         </div>
                       </div>
-                    );
+                    )
                   })}
                 </div>
               </div>
@@ -1341,7 +1341,7 @@ export default function App() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {ACHIEVEMENTS.map((ach) => {
-                    const unlocked = stats.unlockedAchievements.includes(ach.id);
+                    const unlocked = stats.unlockedAchievements.includes(ach.id)
                     return (
                       <div
                         key={ach.id}
@@ -1362,7 +1362,7 @@ export default function App() {
                           </p>
                         </div>
                       </div>
-                    );
+                    )
                   })}
                 </div>
               </div>
@@ -1380,8 +1380,8 @@ export default function App() {
                     .slice(-10)
                     .reverse()
                     .map((session, i) => {
-                      const res = session.results[0];
-                      const puz = PUZZLES.find((p) => p.id === res.puzzleId);
+                      const res = session.results[0]
+                      const puz = PUZZLES.find((p) => p.id === res.puzzleId)
                       return (
                         <div
                           key={session.id || i}
@@ -1412,7 +1412,7 @@ export default function App() {
                             )}
                           </div>
                         </div>
-                      );
+                      )
                     })}
                   {stats.sessions.length === 0 && (
                     <div className="p-16 text-center text-gray-400 font-black uppercase tracking-[0.15em]">
@@ -1450,15 +1450,13 @@ export default function App() {
             setStats((prev) => ({
               ...prev,
               profile: { ...prev.profile, calibrated: true },
-            }));
-            setShowCalibration(false);
+            }))
+            setShowCalibration(false)
           }}
         />
       )}
 
-      {showRanking && (
-        <CohortRankingModal stats={stats} onClose={() => setShowRanking(false)} />
-      )}
+      {showRanking && <CohortRankingModal stats={stats} onClose={() => setShowRanking(false)} />}
 
       {showConfig && (
         <ProfileConfigModal
@@ -1471,11 +1469,11 @@ export default function App() {
           }
           onRecalibrate={() => setShowCalibration(true)}
           onResetAll={() => {
-            const fresh = createInitialStats();
-            seenAchievementsRef.current = new Set();
-            setAchievementToasts([]);
-            setStats(fresh);
-            localStorage.setItem('neurosync_stats', JSON.stringify(fresh));
+            const fresh = createInitialStats()
+            seenAchievementsRef.current = new Set()
+            setAchievementToasts([])
+            setStats(fresh)
+            saveStats(fresh)
           }}
           onClose={() => setShowConfig(false)}
         />
@@ -1484,5 +1482,5 @@ export default function App() {
       {/* Floating Achievement Toast Banner */}
       <AchievementToast items={achievementToasts} onDismiss={dismissToast} />
     </div>
-  );
+  )
 }
