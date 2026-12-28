@@ -1,0 +1,107 @@
+import express from 'express'
+import { createRateLimiter } from './rateLimit.js'
+import {
+  ValidationError,
+  normalizeAgeGroup,
+  normalizeBoard,
+  normalizeLimit,
+  normalizePlayerId,
+  normalizeSnapshot,
+} from './validate.js'
+
+function bearerToken(req) {
+  const header = req.headers.authorization
+  if (typeof header !== 'string') return null
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim())
+  return match ? match[1] : null
+}
+
+function createPlayerAuth(store) {
+  return async function requirePlayer(req, res, next) {
+    const token = bearerToken(req)
+    if (!token) {
+      return res.status(401).json({ error: 'token do jogador ausente' })
+    }
+    const player = await store.getPlayerByToken(token)
+    if (!player) {
+      return res.status(401).json({ error: 'token do jogador inválido' })
+    }
+    req.player = player
+    return next()
+  }
+}
+
+function apiErrorHandler(error, _req, res, _next) {
+  if (res.headersSent) return
+  if (error instanceof ValidationError) {
+    res.status(400).json({ error: error.message })
+    return
+  }
+  if (error?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'corpo da requisição muito grande' })
+    return
+  }
+  if (error instanceof SyntaxError && error.status === 400) {
+    res.status(400).json({ error: 'JSON inválido no corpo da requisição' })
+    return
+  }
+  console.error('[api] erro inesperado', error)
+  res.status(500).json({ error: 'erro interno do servidor' })
+}
+
+function registerPlayerRoutes(app, store, requirePlayer) {
+  app.post('/api/v1/players', async (req, res) => {
+    const created = await store.createPlayer(req.body?.profile ?? {})
+    res.status(201).json(created)
+  })
+
+  app.get('/api/v1/players/me', requirePlayer, async (req, res) => {
+    const player = await store.getPlayerState(req.player.id)
+    res.json({ player })
+  })
+
+  app.put('/api/v1/players/me', requirePlayer, async (req, res) => {
+    const snapshot = normalizeSnapshot(req.body)
+    await store.saveSnapshot(req.player.id, snapshot)
+    const player = await store.getPlayerState(req.player.id)
+    res.json({ player })
+  })
+}
+
+function registerRankingRoutes(app, store) {
+  app.get('/api/v1/rankings', async (req, res) => {
+    const board = normalizeBoard(req.query.board)
+    const ageGroup = normalizeAgeGroup(req.query.ageGroup)
+    const limit = normalizeLimit(req.query.limit)
+    const playerId = normalizePlayerId(req.query.playerId)
+    const rankings = await store.getRankings({ board, ageGroup, limit, playerId })
+    res.json(rankings)
+  })
+
+  app.get('/api/v1/health', (_req, res) => {
+    res.json({ ok: true, database: 'sqlite' })
+  })
+}
+
+export function createApp({ store }) {
+  const app = express()
+  app.disable('x-powered-by')
+  // The app sits behind Caddy on loopback; trust its X-Forwarded-For for rate limits.
+  app.set('trust proxy', 1)
+  app.use(express.json({ limit: '256kb' }))
+  app.use('/api', createRateLimiter({ windowMs: 60_000, max: 180 }))
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+  })
+
+  const requirePlayer = createPlayerAuth(store)
+  registerPlayerRoutes(app, store, requirePlayer)
+  registerRankingRoutes(app, store)
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'rota de API não encontrada' })
+  })
+  app.use(apiErrorHandler)
+  return app
+}

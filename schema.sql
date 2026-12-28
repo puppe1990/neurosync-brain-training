@@ -1,0 +1,54 @@
+-- NeuroSync public rankings + player snapshots.
+-- Each device owns one anonymous player identity (id + hashed token).
+
+CREATE TABLE IF NOT EXISTS players (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  age_group TEXT NOT NULL,
+  education TEXT NOT NULL,
+  occupation TEXT NOT NULL,
+  focus_goal TEXT NOT NULL,
+  public_ranking INTEGER NOT NULL DEFAULT 1,
+  calibrated INTEGER NOT NULL DEFAULT 0,
+  overall_pbs INTEGER NOT NULL DEFAULT 0,
+  daily_streak INTEGER NOT NULL DEFAULT 0,
+  sessions_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_players_overall
+  ON players (public_ranking, overall_pbs DESC, sessions_count DESC);
+
+CREATE TABLE IF NOT EXISTS game_ratings (
+  player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  puzzle_id TEXT NOT NULL,
+  pbs INTEGER NOT NULL DEFAULT 0,
+  best_pbs INTEGER NOT NULL DEFAULT 0,
+  adaptive_level INTEGER NOT NULL DEFAULT 1,
+  games_played INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (player_id, puzzle_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_ratings_board
+  ON game_ratings (puzzle_id, pbs DESC, best_pbs DESC);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  puzzle_id TEXT NOT NULL,
+  category TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  session_pbs INTEGER NOT NULL,
+  accuracy REAL NOT NULL,
+  time_spent INTEGER NOT NULL,
+  adaptive_level_end INTEGER NOT NULL,
+  played_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_player
+  ON sessions (player_id, played_at DESC);
