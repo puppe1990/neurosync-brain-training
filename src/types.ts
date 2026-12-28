@@ -210,3 +210,5 @@ export const PUZZLES: PuzzleConfig[] = [
     ],
   },
 ]
+
+export type View = 'MENU' | 'TRAINING' | 'STATS' | 'PUZZLE_DETAIL' | 'RESULTS' | 'DUEL'

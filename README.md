@@ -165,9 +165,11 @@ Regras dos duelos:
 
 ## Testes e qualidade
 
-`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **140 testes em 14 arquivos**:
+`bun run ci` é o gate único: Prettier, ESLint, typecheck estrito e **150 testes em 18 arquivos**:
 
 - `src/lib/pbs.test.ts` — PBS por sessão e por jogo, PBS geral, notas por categoria, patentes, benchmarks por faixa etária, percentil, níveis adaptativos, conquistas e persistência/migração do `localStorage` (incluindo `publicRanking` padrão).
+- `src/lib/pbsChartSeries.test.ts` — 6 testes do agregador da curva de evolução: série por sessão, agregação diária (fechamento, melhor partida, precisão média), recomputação por jogo, fallback sem `overallPbsAfter`, janelas 7D/30D/Tudo e estados vazios.
+- `src/lib/statsTransitions.test.ts` — 4 testes das transições puras de progresso: calibração preenchendo/ajustando níveis sem mutar o estado, fim de partida atualizando PBS/histórico/recorde/sequência diária e fila do circuito pelos 3 menores PBS.
 - `src/lib/mathQuestions.test.ts` — gerador de contas do Cálculo Rápido (soma, subtração, multiplicação, divisão exata, expressões de duas etapas), RNG com semente e tempos por dificuldade.
 - `src/lib/shapeGrid.test.ts` — rotação de grades da Rotação Mental e garantia de que rodadas "diferentes" nunca sejam cópias rotacionadas do alvo.
 - `src/lib/rankingsApi.test.ts` — snapshot enviado à API, identidade no `localStorage`, registro no primeiro sync, re-registro em 401, sync sem registrar de novo e montagem/erro das consultas de ranking.
@@ -175,8 +177,8 @@ Regras dos duelos:
 - `server/invitePreview.test.js` — 8 testes do convite: metadados de convite vs. sala encerrada, injeção de tags OG/Twitter no HTML, escape de `" < > &`, fallback sem sala, SVG com host/código/modo/ícone, truncamento de nomes longos e status encerrado.
 - `server/ogRoutes.test.js` — 4 testes HTTP: `GET /?duelo=CODE` com OG customizado, preview padrão em `/` e código inválido/inexistente, PNG do convite com assinatura e cache corretos + 404, assets estáticos/fallback SPA e 404 de asset ausente.
 - `server/rankings.test.js` — 12 testes de integração com SQLite em arquivo temporário e HTTP real: registro/token, auth, normalização e clamps, sessões deduplicadas, ordenação e desempates do ranking Geral e por jogo, filtro de faixa etária, jogador oculto/zerado, reset de estatísticas, persistência entre reinícios do servidor, health e 404.
-- `server/duels.test.js` — 15 testes de integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), início com contagem de 3s/idempotência/bloqueio sem convidado/403, progresso ao vivo (validação, clamps, persistência, 409 antes/depois), envio de resultados e vitória, membership/uma vez por jogador, desempates (PBS → precisão → pontos → tempo → empate), expiração (410), limpeza de salas velhas e **SSE real** (evento inicial + push de join, start e progress).
-- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` e `MathRush.duel.test.tsx` — 26 testes de componente com Testing Library + happy-dom: ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, contagem sincronizada, partida com stub de jogo e PBS calculado, envio/retry de resultado, progresso ao vivo + SSE do adversário e final via SSE, espera + atualização para derrota, empate/revanche, Web Share API + fallback de cópia no botão Compartilhar convite, e modo duelo do MathRush com nível 6, sequência semeada idêntica e relato de progresso.
+- `server/duels.test.js` (11 testes) e `server/duelRealtime.test.js` (4 testes) — integração HTTP+SQLite dos duelos: criação com auth e seed, jogo inválido, leitura pública/código normalizado, entrada (host/cheia/idempotente/inexistente), início com contagem de 3s/idempotência/bloqueio sem convidado/403, progresso ao vivo (validação, clamps, persistência, 409 antes/depois), envio de resultados e vitória, membership/uma vez por jogador, desempates (PBS → precisão → pontos → tempo → empate), expiração (410), limpeza de salas velhas e **SSE real** (evento inicial + push de join, start e progress). Apoio compartilhado em `server/duelTestSupport.js`.
+- `src/components/PublicRankingPanel.test.tsx`, `RankingModal.test.tsx`, `ProfileConfigModal.test.tsx`, `DuelView.test.tsx` (7), `DuelView.match.test.tsx` (5), `MathRush.duel.test.tsx` (3) — 26 testes de componente com Testing Library + happy-dom (fixtures em `duelViewTestKit.ts` e `DuelGameStub.tsx`): ranking (loading, destaque, jogo, faixa, fora do top 25, vazio, erro/retry), abas, toggle de visibilidade, lobby/criar/entrar do duelo, link `?duelo=`, contagem sincronizada, partida com stub de jogo e PBS calculado, envio/retry de resultado, progresso ao vivo + SSE do adversário e final via SSE, espera + atualização para derrota, empate/revanche, Web Share API + fallback de cópia no botão Compartilhar convite, e modo duelo do MathRush com nível 6, sequência semeada idêntica e relato de progresso.
 
 A lógica pura de cada jogo fica em `src/lib/` e é consumida pelos componentes; a exportação de PDF é um chunk separado (`import()` dinâmico do jsPDF), mantendo o bundle principal em ~150 kB gzip.
 
@@ -195,7 +197,9 @@ O hook de `pre-commit` (Husky + lint-staged) roda ESLint/Prettier nos arquivos a
 server/
   index.js          Express + estáticos + boot do SQLite
   app.js            rotas /api/v1, auth por token, erro JSON e no-store
-  rankingsStore.js  SQLite via @libsql/client: players, game_ratings, sessions, duel_rooms, duel_progress, duel_results
+  rankingsStore.js  fachada do SQLite via @libsql/client (init, close, schema, reexporta playerStore + duelStore)
+  playerStore.js    players, snapshots, sessões deduplicadas e rankings Geral/por jogo
+  duelStore.js      salas, progresso e resultados de duelo (duel_rooms, duel_progress, duel_results)
   duelEvents.js     pub/sub em memória das salas para o stream SSE
   siteRoutes.js     HTML do convite com OG dinâmico, PNG /og/duel/:code.png, estáticos e fallback SPA
   invitePreview.js  meta tags do convite, SVG/PNG 1200×630 com resvg e escape de HTML/XML
@@ -207,11 +211,17 @@ server/
   constants.js      enums compartilhados pelo servidor
 src/
   components/       jogos, modais (ranking público/faixa, calibração, perfil, tutorial, conquistas),
-                    DuelView (multiplayer), gráficos (radar, evolução do PBS) e testes de componente
-  lib/              pbs.ts, mathQuestions.ts, shapeGrid.ts, rankingsApi.ts, duelApi.ts (SSE), audio.ts, pdfExport.ts e testes
-  types.ts          tipos, catálogo de jogos, opções de perfil e tutoriais
+                    DuelView + DuelLobby/DuelRoomPanel/DuelRoomHeader/DuelRoomStatus/DuelPlayerCards/DuelPlayingPanel,
+                    PbsEvolutionChart + PbsChartCanvas/PbsChartControls/PbsChartReadout,
+                    menu/ (MenuScoreboardPanel, MenuPuzzleGrid), stats/ (KPIs, radar, jogos, conquistas, histórico) e testes
+  views/            MenuView, PuzzleDetailView, TrainingView, ResultsView, StatsView
+  hooks/            useTrainingProgress (stats + sync + conquistas) e useDuelSession (estado/tempo real do duelo)
+  lib/              pbs.ts (reexporta pbsScoring/cohort/achievements), pbsChartSeries.ts, pbsChartGeometry.ts,
+                    statsTransitions.ts, mathQuestions.ts, shapeGrid.ts, rankingsApi.ts, duelApi.ts (SSE),
+                    duelShare.ts, audio.ts, pdfExport.ts e testes
+  types.ts          tipos, catálogo de jogos, opções de perfil, tutoriais e View
   icons.ts          mapa de ícones lucide-react
-  App.tsx           navegação, estado, persistência local e sincronização em background
+  App.tsx           composição de views/modais, navegação e estado da sessão de treino
   main.tsx          entrada + registro do service worker em produção
   index.css         Tailwind, tema e classes brutalistas
 schema.sql          tabelas SQLite (players, game_ratings, sessions, duel_rooms, duel_progress, duel_results)
