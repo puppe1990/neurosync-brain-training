@@ -145,34 +145,34 @@ export default function PatternPursuit({
   }
 
   return (
-    <div className="flex flex-col items-center max-w-md mx-auto">
-      <div className="w-full flex justify-between items-center mb-6 gap-2">
-        <div className="bg-black text-white px-4 py-2 border-2 border-black rounded-lg shadow-[4px_4px_0px_0px_rgba(37,99,235,1)]">
+    <div className="flex flex-col items-center max-w-md mx-auto w-full">
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
+        <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
           <div className="flex items-center gap-2">
             <IconMap.Timer size={14} className="text-brand-gold" />
-            <span className="font-black text-xl italic tabular-nums">{timeLeft}s</span>
+            <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
           </div>
         </div>
 
-        <div className="bg-brand-gold border-4 border-black px-3 py-1.5 rounded-lg text-center">
+        <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
             Adaptativo
           </span>
-          <span className="font-black text-base tabular-nums">
+          <span className="font-black text-xs sm:text-base tabular-nums">
             Nv. {adaptiveLevel} · {gridSize}×{gridSize}
           </span>
         </div>
 
-        <div className="bg-brand-orange border-4 border-black px-4 py-2 rounded-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+        <div className="bg-brand-orange border-[3px] sm:border-4 border-black px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000]">
           <div className="flex items-center gap-2">
             <IconMap.Trophy size={14} className="text-white" />
-            <span className="font-black text-xl text-white tabular-nums">{score}</span>
+            <span className="font-black text-lg sm:text-xl text-white tabular-nums">{score}</span>
           </div>
         </div>
       </div>
 
       <div
-        className="grid gap-2.5 w-full aspect-square bg-gray-100 p-4 border-4 border-black rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
+        className="grid gap-2 sm:gap-2.5 w-full aspect-square bg-gray-100 p-3 sm:p-4 border-4 border-black rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]"
         style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)` }}
       >
         <AnimatePresence mode="popLayout">
@@ -188,7 +188,7 @@ export default function PatternPursuit({
                 whileHover={{ scale: 1.04, backgroundColor: '#fefce8' }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => handleCellClick(idx)}
-                className="bg-white border-2 border-black rounded-xl flex items-center justify-center transition-colors shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                className="bg-white border-2 border-black rounded-lg sm:rounded-xl flex items-center justify-center transition-colors shadow-[2px_2px_0_0_#000]"
               >
                 <Icon
                   size={gridSize >= 6 ? 18 : gridSize >= 5 ? 22 : 28}

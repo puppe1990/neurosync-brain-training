@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { GameRating, PUZZLES, TrainingSession } from '../types'
 import { updateGameRating } from '../lib/pbs'
@@ -42,20 +42,40 @@ const GAME_COLORS: Record<string, string> = {
   'time-attack': '#dc2626',
 }
 
-const CHART_WIDTH = 720
-const CHART_HEIGHT = 250
-const CHART_PAD = { top: 22, right: 24, bottom: 34, left: 44 }
-const CHART_PLOT_W = CHART_WIDTH - CHART_PAD.left - CHART_PAD.right
-const CHART_PLOT_H = CHART_HEIGHT - CHART_PAD.top - CHART_PAD.bottom
-
-function chartX(idx: number, total: number): number {
-  if (total <= 1) return CHART_PAD.left + CHART_PLOT_W / 2
-  return CHART_PAD.left + (idx / (total - 1)) * CHART_PLOT_W
+interface ChartLayout {
+  width: number
+  height: number
+  pad: { top: number; right: number; bottom: number; left: number }
+  plotW: number
+  plotH: number
 }
 
-function chartY(value: number): number {
+function makeLayout(compact: boolean): ChartLayout {
+  const width = compact ? 360 : 720
+  const height = 250
+  const pad = compact
+    ? { top: 16, right: 12, bottom: 30, left: 34 }
+    : { top: 22, right: 24, bottom: 34, left: 44 }
+  return {
+    width,
+    height,
+    pad,
+    plotW: width - pad.left - pad.right,
+    plotH: height - pad.top - pad.bottom,
+  }
+}
+
+const COMPACT_LAYOUT = makeLayout(true)
+const WIDE_LAYOUT = makeLayout(false)
+
+function chartX(layout: ChartLayout, idx: number, total: number): number {
+  if (total <= 1) return layout.pad.left + layout.plotW / 2
+  return layout.pad.left + (idx / (total - 1)) * layout.plotW
+}
+
+function chartY(layout: ChartLayout, value: number): number {
   const clamped = Math.max(0, Math.min(1000, value))
-  return CHART_PAD.top + CHART_PLOT_H - (clamped / 1000) * CHART_PLOT_H
+  return layout.pad.top + layout.plotH - (clamped / 1000) * layout.plotH
 }
 
 function toLocalDayKey(iso: string): string {
@@ -217,30 +237,44 @@ export default function PbsEvolutionChart({
         ? points.length - 1
         : null
   const activePoint = activeIdx !== null ? points[activeIdx] : null
-  const width = CHART_WIDTH
-  const height = CHART_HEIGHT
-  const pad = CHART_PAD
-  const plotW = CHART_PLOT_W
-  const plotH = CHART_PLOT_H
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(false)
+
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+    const update = () => setCompact(element.clientWidth > 0 && element.clientWidth < 480)
+    update()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update)
+      return () => window.removeEventListener('resize', update)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  const layout = compact ? COMPACT_LAYOUT : WIDE_LAYOUT
+  const { width, height, pad, plotW, plotH } = layout
 
   const linePath = useMemo(() => {
     if (points.length === 0) return ''
     return points
       .map((pt, idx) => {
-        const x = chartX(idx, points.length)
-        const y = chartY(pt.pbs)
+        const x = chartX(layout, idx, points.length)
+        const y = chartY(layout, pt.pbs)
         return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`
       })
       .join(' ')
-  }, [points])
+  }, [points, layout])
 
   const areaPath = useMemo(() => {
     if (points.length < 2) return ''
-    const firstX = chartX(0, points.length)
-    const lastX = chartX(points.length - 1, points.length)
-    const baseY = CHART_PAD.top + CHART_PLOT_H
+    const firstX = chartX(layout, 0, points.length)
+    const lastX = chartX(layout, points.length - 1, points.length)
+    const baseY = layout.pad.top + layout.plotH
     return `${linePath} L ${lastX.toFixed(1)} ${baseY.toFixed(1)} L ${firstX.toFixed(1)} ${baseY.toFixed(1)} Z`
-  }, [linePath, points.length])
+  }, [linePath, points.length, layout])
 
   const selectedPuzzleName =
     selectedMetric === 'OVERALL'
@@ -252,20 +286,23 @@ export default function PbsEvolutionChart({
   const periodDelta = points.length >= 2 ? latestPbs - firstPbs : null
 
   return (
-    <div className="bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+    <div
+      ref={containerRef}
+      className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]"
+    >
       {/* Header Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
         <div>
-          <span className="text-xs font-black uppercase tracking-widest text-gray-500 block mb-1">
-            Evolução Temporal · {selectedPuzzleName}
+          <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-gray-600 block mb-1">
+            Evolução temporal · {selectedPuzzleName}
           </span>
-          <div className="flex items-baseline gap-3">
-            <h3 className="text-2xl font-black uppercase tracking-tight">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h3 className="text-lg sm:text-2xl font-black uppercase tracking-tight leading-tight">
               Curva de Peak Brain Score
             </h3>
             {periodDelta !== null && (
               <span
-                className={`text-sm font-black tabular-nums ${
+                className={`text-xs sm:text-sm font-black tabular-nums ${
                   periodDelta >= 0 ? 'text-green-700' : 'text-red-600'
                 }`}
               >
@@ -283,7 +320,7 @@ export default function PbsEvolutionChart({
                 setGranularity('DAY')
                 setHoveredIdx(null)
               }}
-              className={`px-3 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 granularity === 'DAY' ? 'bg-black text-white' : 'text-gray-700 hover:text-black'
               }`}
             >
@@ -294,7 +331,7 @@ export default function PbsEvolutionChart({
                 setGranularity('SESSION')
                 setHoveredIdx(null)
               }}
-              className={`px-3 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 granularity === 'SESSION' ? 'bg-black text-white' : 'text-gray-700 hover:text-black'
               }`}
             >
@@ -310,7 +347,7 @@ export default function PbsEvolutionChart({
                   setRange(r)
                   setHoveredIdx(null)
                 }}
-                className={`px-2.5 py-1 text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 text-[10px] sm:text-xs font-black uppercase rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   range === r ? 'bg-brand-blue text-white' : 'text-gray-700 hover:text-black'
                 }`}
               >
@@ -322,13 +359,13 @@ export default function PbsEvolutionChart({
       </div>
 
       {/* Series Filter Buttons (Overall + 6 Games) */}
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="flex gap-2 mb-5 sm:mb-6 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1 sm:flex-wrap sm:overflow-visible">
         <button
           onClick={() => {
             setSelectedMetric('OVERALL')
             setHoveredIdx(null)
           }}
-          className={`px-3.5 py-1.5 border-2 border-black rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap shrink-0 ${
+          className={`px-3 py-1.5 border-2 border-black rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-black uppercase transition-colors whitespace-nowrap shrink-0 ${
             selectedMetric === 'OVERALL'
               ? 'bg-brand-blue text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
               : 'bg-white text-gray-800 hover:bg-brand-yellow'
@@ -347,7 +384,7 @@ export default function PbsEvolutionChart({
                 setSelectedMetric(puzzle.id)
                 setHoveredIdx(null)
               }}
-              className={`px-3 py-1.5 border-2 border-black rounded-xl text-xs font-black uppercase transition-all whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 border-2 border-black rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-black uppercase transition-colors whitespace-nowrap shrink-0 ${
                 isSelected
                   ? 'bg-black text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]'
                   : hasData
@@ -363,15 +400,15 @@ export default function PbsEvolutionChart({
 
       {/* Interactive Readout Strip */}
       {activePoint ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 bg-brand-yellow/60 border-2 border-black rounded-2xl p-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-4 sm:mb-5 bg-brand-yellow/60 border-2 border-black rounded-xl sm:rounded-2xl p-3">
           <div>
-            <span className="text-[10px] font-black uppercase text-gray-500 block">
+            <span className="text-[10px] font-black uppercase text-gray-600 block">
               {granularity === 'DAY' ? 'Data' : 'Sessão'}
             </span>
             <span className="text-sm font-black tabular-nums">{activePoint.fullDateLabel}</span>
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase text-gray-500 block">
+            <span className="text-[10px] font-black uppercase text-gray-600 block">
               {selectedMetric === 'OVERALL' ? 'PBS Geral' : 'PBS do Jogo'}
             </span>
             <div className="flex items-baseline gap-2">
@@ -391,13 +428,13 @@ export default function PbsEvolutionChart({
             </div>
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase text-gray-500 block">
+            <span className="text-[10px] font-black uppercase text-gray-600 block">
               {granularity === 'DAY' ? 'Melhor Partida' : 'PBS da Partida'}
             </span>
             <span className="text-sm font-black tabular-nums">{activePoint.sessionPbs} PBS</span>
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase text-gray-500 block">
+            <span className="text-[10px] font-black uppercase text-gray-600 block">
               Precisão · Partidas
             </span>
             <span className="text-sm font-black tabular-nums">
@@ -437,7 +474,7 @@ export default function PbsEvolutionChart({
 
             {/* Horizontal Grid Lines (0, 250, 500, 750, 1000) */}
             {[0, 250, 500, 750, 1000].map((tick) => {
-              const y = chartY(tick)
+              const y = chartY(layout, tick)
               return (
                 <g key={tick}>
                   <line
@@ -449,11 +486,12 @@ export default function PbsEvolutionChart({
                     strokeWidth={tick === 0 ? 2 : 1.5}
                   />
                   <text
-                    x={pad.left - 8}
+                    x={pad.left - 6}
                     y={y}
                     textAnchor="end"
                     dominantBaseline="middle"
-                    className="fill-gray-500 font-bold text-[10px] tabular-nums"
+                    fontSize={compact ? 11 : 10}
+                    className="fill-gray-500 font-bold tabular-nums"
                   >
                     {tick}
                   </text>
@@ -466,20 +504,23 @@ export default function PbsEvolutionChart({
               <g>
                 <line
                   x1={pad.left}
-                  y1={chartY(cohortOverallAvg)}
+                  y1={chartY(layout, cohortOverallAvg)}
                   x2={width - pad.right}
-                  y2={chartY(cohortOverallAvg)}
+                  y2={chartY(layout, cohortOverallAvg)}
                   stroke="#f97316"
                   strokeWidth={2}
                   strokeDasharray="6 4"
                 />
                 <text
                   x={width - pad.right}
-                  y={chartY(cohortOverallAvg) - 6}
+                  y={chartY(layout, cohortOverallAvg) - 6}
                   textAnchor="end"
-                  className="fill-brand-orange font-black text-[10px] uppercase"
+                  fontSize={compact ? 10 : 10}
+                  className="fill-brand-orange font-black uppercase"
                 >
-                  Média {cohortLabel}: {cohortOverallAvg}
+                  {compact
+                    ? `Média ${cohortOverallAvg}`
+                    : `Média ${cohortLabel}: ${cohortOverallAvg}`}
                 </text>
               </g>
             )}
@@ -515,9 +556,9 @@ export default function PbsEvolutionChart({
             {/* Active Vertical Guide Line */}
             {activeIdx !== null && (
               <line
-                x1={chartX(activeIdx, points.length)}
+                x1={chartX(layout, activeIdx, points.length)}
                 y1={pad.top}
-                x2={chartX(activeIdx, points.length)}
+                x2={chartX(layout, activeIdx, points.length)}
                 y2={pad.top + plotH}
                 stroke="#111827"
                 strokeWidth={1.5}
@@ -527,14 +568,15 @@ export default function PbsEvolutionChart({
 
             {/* Data Nodes & X-Axis Labels */}
             {points.map((pt, idx) => {
-              const x = chartX(idx, points.length)
-              const y = chartY(pt.pbs)
+              const x = chartX(layout, idx, points.length)
+              const y = chartY(layout, pt.pbs)
               const isActive = idx === activeIdx
+              const divisions = compact ? 4 : 6
               const showXLabel =
-                points.length <= 8 ||
+                points.length <= (compact ? 4 : 8) ||
                 idx === 0 ||
                 idx === points.length - 1 ||
-                idx % Math.ceil(points.length / 6) === 0
+                idx % Math.ceil(points.length / divisions) === 0
 
               return (
                 <g key={pt.key}>
@@ -543,7 +585,8 @@ export default function PbsEvolutionChart({
                       x={x}
                       y={height - 10}
                       textAnchor="middle"
-                      className={`text-[10px] tabular-nums ${
+                      fontSize={compact ? 10 : 10}
+                      className={`tabular-nums ${
                         isActive ? 'fill-black font-black' : 'fill-gray-500 font-bold'
                       }`}
                     >
@@ -554,7 +597,7 @@ export default function PbsEvolutionChart({
                   <circle
                     cx={x}
                     cy={y}
-                    r={isActive ? 7 : 4.5}
+                    r={isActive ? (compact ? 6 : 7) : compact ? 3.5 : 4.5}
                     fill={isActive ? '#facc15' : activeColor}
                     stroke="#000000"
                     strokeWidth={isActive ? 3 : 2}
@@ -567,7 +610,7 @@ export default function PbsEvolutionChart({
             {/* Full-Column Invisible Hit Targets for Effortless Hover & Tap */}
             {points.map((pt, idx) => {
               const colWidth = points.length > 1 ? plotW / (points.length - 1) : plotW
-              const xCenter = chartX(idx, points.length)
+              const xCenter = chartX(layout, idx, points.length)
               const rectX = Math.max(pad.left, xCenter - colWidth / 2)
               const rectW = Math.min(width - pad.right - rectX, colWidth)
               return (

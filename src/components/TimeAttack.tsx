@@ -287,32 +287,36 @@ export default function TimeAttack({
   const isUrgent = timeLeftMs <= 5000
 
   return (
-    <div className="flex flex-col items-center max-w-md mx-auto">
+    <div className="flex flex-col items-center max-w-md mx-auto w-full">
       {/* Top HUD */}
-      <div className="w-full flex justify-between items-center mb-6 gap-2">
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
         <div
-          className={`px-4 py-2 border-4 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-colors ${
+          className={`px-3 py-1.5 sm:px-4 sm:py-2 border-[3px] sm:border-4 border-black rounded-xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] transition-colors ${
             isUrgent ? 'bg-brand-red text-white' : 'bg-black text-white'
           }`}
         >
           <div className="flex items-center gap-2">
             <IconMap.Timer size={16} className={isUrgent ? 'text-white' : 'text-brand-gold'} />
-            <span className="font-black text-2xl italic tabular-nums">{secondsDisplay}s</span>
+            <span className="font-black text-xl sm:text-2xl italic tabular-nums">
+              {secondsDisplay}s
+            </span>
           </div>
         </div>
 
-        <div className="bg-brand-gold border-4 border-black px-3 py-1.5 rounded-xl text-center">
+        <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
             Combo · Adapt.
           </span>
-          <span className="font-black text-base tabular-nums">
+          <span className="font-black text-xs sm:text-base tabular-nums">
             {combo}x · Nv. {adaptiveLevel}
           </span>
         </div>
 
         <div className="text-right">
           <span className="text-[10px] font-black uppercase text-gray-500 block">Pontos</span>
-          <span className="font-black text-2xl text-brand-blue tabular-nums">{score}</span>
+          <span className="font-black text-xl sm:text-2xl text-brand-blue tabular-nums">
+            {score}
+          </span>
         </div>
       </div>
 
@@ -345,12 +349,12 @@ export default function TimeAttack({
           transition={{ duration: 0.12 }}
           className="w-full"
         >
-          <div className="text-center mb-4 font-black text-xs uppercase tracking-widest text-gray-700 border-b-4 border-black pb-2">
+          <div className="text-center mb-3 sm:mb-4 font-black text-[10px] sm:text-xs uppercase tracking-wider sm:tracking-widest text-gray-700 border-b-4 border-black pb-2">
             Sequência Direcional · Clique ou Use as Setas
           </div>
 
           {/* Sequence Ribbon */}
-          <div className="flex items-center justify-center gap-2.5 bg-brand-yellow border-4 border-black rounded-2xl p-4 mb-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] flex-wrap">
+          <div className="flex items-center justify-center gap-2 sm:gap-2.5 bg-brand-yellow border-4 border-black rounded-2xl p-3 sm:p-4 mb-4 sm:mb-6 shadow-[3px_3px_0_0_#000] sm:shadow-[6px_6px_0_0_#000] flex-wrap">
             {challenge.sequence.map((dir, idx) => {
               const isDone = idx < challenge.stepIndex
               const isCurrent = idx === challenge.stepIndex
@@ -372,12 +376,12 @@ export default function TimeAttack({
           </div>
 
           {/* Directional Pad */}
-          <div className="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-[240px] sm:max-w-[260px] mx-auto">
             <div />
             <button
               onClick={() => handleDirectionInput('UP')}
               aria-label="Seta para cima"
-              className="aspect-square bg-white hover:bg-brand-gold border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all"
+              className="aspect-square bg-white sm:hover:bg-brand-gold border-[3px] sm:border-4 border-black rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-1 active:shadow-none transition-[transform,box-shadow,background-color]"
             >
               {renderDirIcon('UP', 28)}
             </button>
@@ -386,21 +390,21 @@ export default function TimeAttack({
             <button
               onClick={() => handleDirectionInput('LEFT')}
               aria-label="Seta para esquerda"
-              className="aspect-square bg-white hover:bg-brand-gold border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all"
+              className="aspect-square bg-white sm:hover:bg-brand-gold border-[3px] sm:border-4 border-black rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-1 active:shadow-none transition-[transform,box-shadow,background-color]"
             >
               {renderDirIcon('LEFT', 28)}
             </button>
             <button
               onClick={() => handleDirectionInput('DOWN')}
               aria-label="Seta para baixo"
-              className="aspect-square bg-white hover:bg-brand-gold border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all"
+              className="aspect-square bg-white sm:hover:bg-brand-gold border-[3px] sm:border-4 border-black rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-1 active:shadow-none transition-[transform,box-shadow,background-color]"
             >
               {renderDirIcon('DOWN', 28)}
             </button>
             <button
               onClick={() => handleDirectionInput('RIGHT')}
               aria-label="Seta para direita"
-              className="aspect-square bg-white hover:bg-brand-gold border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none transition-all"
+              className="aspect-square bg-white sm:hover:bg-brand-gold border-[3px] sm:border-4 border-black rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-1 active:shadow-none transition-[transform,box-shadow,background-color]"
             >
               {renderDirIcon('RIGHT', 28)}
             </button>
@@ -452,7 +456,7 @@ export default function TimeAttack({
                   key={num}
                   disabled={isAlreadyDone}
                   onClick={() => handleNumberInput(num)}
-                  className={`py-6 border-4 border-black rounded-2xl font-black text-3xl tabular-nums transition-all ${
+                  className={`min-h-14 py-4 sm:py-6 border-[3px] sm:border-4 border-black rounded-2xl font-black text-2xl sm:text-3xl tabular-nums transition-[transform,box-shadow,background-color] ${
                     isAlreadyDone
                       ? 'bg-brand-green/40 text-gray-500 shadow-none translate-y-1 cursor-default'
                       : 'bg-white hover:bg-brand-yellow shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none'
@@ -466,7 +470,7 @@ export default function TimeAttack({
         </motion.div>
       )}
 
-      <div className="mt-6 text-xs font-black uppercase text-gray-500 tabular-nums">
+      <div className="mt-4 sm:mt-6 text-[11px] sm:text-xs font-black uppercase text-gray-600 tabular-nums">
         Sequências concluídas: {sequencesCleared}
       </div>
     </div>

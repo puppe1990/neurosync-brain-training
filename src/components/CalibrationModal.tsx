@@ -106,18 +106,18 @@ export default function CalibrationModal({
   )
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white border-4 border-black rounded-3xl shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] max-w-xl w-full p-6 sm:p-8 relative my-auto"
+        className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[10px_10px_0_0_#000] max-w-xl w-full p-4 sm:p-8 relative my-auto"
       >
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
             <span className="text-xs font-black uppercase tracking-widest text-brand-blue">
               Ajuste Inicial · Peak Brain Score
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+            <h2 className="text-xl sm:text-3xl font-black uppercase tracking-tight leading-tight">
               {step === 'PROFILE' && 'Perfil Cognitivo'}
               {step === 'TEST_MATH' && 'Calibração 1/3 · Agilidade'}
               {step === 'TEST_MEMORY' && 'Calibração 2/3 · Memória'}
@@ -234,7 +234,7 @@ export default function CalibrationModal({
 
             <button
               onClick={startMathTest}
-              className="w-full bg-brand-blue text-white border-4 border-black rounded-2xl py-4 font-black text-lg uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+              className="w-full min-h-12 bg-brand-blue text-white border-4 border-black rounded-xl sm:rounded-2xl py-3.5 font-black text-base sm:text-lg uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none"
             >
               Iniciar Teste Rápido (3 Etapas)
             </button>
@@ -348,7 +348,7 @@ export default function CalibrationModal({
                   calibratedLevel,
                 )
               }
-              className="w-full bg-brand-green border-4 border-black rounded-2xl py-4 font-black text-xl uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+              className="w-full min-h-12 bg-brand-green border-4 border-black rounded-xl sm:rounded-2xl py-3.5 font-black text-lg sm:text-xl uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none"
             >
               Começar Treinamento
             </button>

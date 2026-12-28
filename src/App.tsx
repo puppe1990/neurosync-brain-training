@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { IconMap } from './icons'
 import {
@@ -61,6 +61,50 @@ const DIFFICULTY_OPTIONS: { id: Difficulty; label: string }[] = [
   { id: 'HARD', label: 'DIFÍCIL' },
   { id: 'CHAMPION', label: 'CAMPEÃO' },
 ]
+
+const SHORT_CATEGORY_LABELS: Record<string, string> = {
+  Memória: 'Memória',
+  'Resolução de Problemas': 'Problemas',
+  'Agilidade Mental': 'Agilidade',
+  Foco: 'Foco',
+  Emoção: 'Emoção',
+  Linguagem: 'Linguagem',
+}
+
+const GAME_ACCENTS: Record<string, string> = {
+  'math-rush': 'bg-brand-red text-white',
+  'grid-memory': 'bg-brand-green text-black',
+  'stroop-test': 'bg-brand-gold text-black',
+  'shape-stack': 'bg-brand-orange text-white',
+  'pattern-pursuit': 'bg-brand-blue text-white',
+  'neural-react': 'bg-amber-200 text-black',
+}
+
+function MobileNavButton({
+  active,
+  icon,
+  label,
+  onClick,
+}: {
+  active: boolean
+  icon: ReactNode
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`flex flex-col items-center justify-center gap-1 min-h-14 px-2 py-2 text-[10px] font-black uppercase transition-colors ${
+        active ? 'text-brand-blue bg-brand-yellow' : 'text-gray-600 active:bg-gray-100'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  )
+}
 
 export default function App() {
   const [duelInviteCode] = useState(() => readDuelInviteCode(window.location.search))
@@ -333,63 +377,73 @@ export default function App() {
   const isCircuitFinished = circuitQueue.length > 0 && circuitIndex + 1 === circuitQueue.length
 
   return (
-    <div className="min-h-screen flex flex-col font-sans overflow-x-hidden p-4 md:p-8">
+    <div className="min-h-screen flex flex-col font-sans overflow-x-hidden px-4 pt-4 pb-28 sm:px-6 md:px-8 md:pt-8 md:pb-8">
       {/* Header */}
-      <header className="flex flex-wrap justify-between items-center gap-4 mb-10 max-w-5xl mx-auto w-full">
-        <div
-          className="flex items-center gap-4 cursor-pointer"
+      <header className="flex items-center justify-between gap-2 sm:gap-3 mb-5 sm:mb-10 max-w-5xl mx-auto w-full">
+        <button
+          type="button"
+          className="flex items-center gap-2 sm:gap-4 min-w-0 text-left"
           onClick={() => {
             setCircuitQueue([])
             setCurrentView('MENU')
           }}
+          aria-label="Voltar ao início"
         >
-          <motion.div
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            className="bg-brand-blue w-14 h-14 border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] shrink-0"
-          >
-            <IconMap.Brain size={28} className="text-white" />
-          </motion.div>
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight uppercase leading-none">
+          <span className="bg-brand-blue w-9 h-9 sm:w-14 sm:h-14 border-[3px] sm:border-4 border-black rounded-lg sm:rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] shrink-0">
+            <IconMap.Brain size={20} className="text-white sm:hidden" />
+            <IconMap.Brain size={28} className="text-white hidden sm:block" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xl sm:text-4xl font-black text-gray-900 tracking-tight uppercase leading-none truncate">
               NeuroSync
-            </h1>
-            <p className="text-xs font-bold text-gray-500 mt-1">
+            </span>
+            <span className="block text-[10px] sm:text-xs font-bold text-gray-500 mt-1 truncate">
               {stats.profile.name} · Faixa {stats.profile.ageGroup}
-            </p>
-          </div>
-        </div>
+            </span>
+          </span>
+        </button>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
-            onClick={toggleMusic}
-            aria-label={musicEnabled ? 'Desativar som' : 'Ativar som'}
-            className={`w-12 h-12 bg-white border-4 border-black rounded-xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all active:translate-y-[1px] ${
-              musicEnabled ? 'text-brand-orange' : 'text-gray-400'
-            }`}
+            type="button"
+            onClick={() => setShowConfig(true)}
+            aria-label="Configurações"
+            className="sm:hidden w-9 h-9 bg-white border-[3px] border-black rounded-lg flex items-center justify-center shadow-[3px_3px_0_0_#000] active:translate-y-[2px] active:shadow-none text-gray-700"
           >
-            {musicEnabled ? <IconMap.Volume2 size={20} /> : <IconMap.VolumeX size={20} />}
+            <IconMap.Settings size={16} />
           </button>
 
           <button
+            type="button"
+            onClick={toggleMusic}
+            aria-label={musicEnabled ? 'Desativar som' : 'Ativar som'}
+            className={`w-9 h-9 sm:w-12 sm:h-12 bg-white border-[3px] sm:border-4 border-black rounded-lg sm:rounded-xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-colors ${
+              musicEnabled ? 'text-brand-orange' : 'text-gray-500'
+            }`}
+          >
+            {musicEnabled ? <IconMap.Volume2 size={16} /> : <IconMap.VolumeX size={16} />}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setCurrentView('STATS')}
-            className={`flex items-center gap-4 bg-white border-4 border-black py-2 px-5 rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all ${
+            className={`hidden sm:flex items-center gap-4 bg-white border-4 border-black py-2 px-5 rounded-full shadow-[4px_4px_0_0_#000] hover:-translate-y-0.5 transition-[transform,box-shadow] ${
               currentView === 'STATS' ? 'ring-2 ring-brand-orange' : ''
             }`}
           >
-            <div className="text-left leading-tight">
+            <span className="text-left leading-tight">
               <span className="block text-[10px] font-black uppercase text-gray-500">
                 Peak Brain Score
               </span>
               <span className="text-lg font-black tabular-nums text-brand-blue">
                 {stats.overallPbs} <span className="text-xs text-gray-400">/ 1000</span>
               </span>
-            </div>
-            <div className="h-7 w-0.5 bg-black/15" />
-            <div className="text-right leading-tight">
+            </span>
+            <span className="h-7 w-0.5 bg-black/15" />
+            <span className="text-right leading-tight">
               <span className="block text-[10px] font-black uppercase text-gray-500">Streak</span>
               <span className="text-lg font-black tabular-nums">{stats.dailyStreak}d</span>
-            </div>
+            </span>
           </button>
         </div>
       </header>
@@ -434,42 +488,47 @@ export default function App() {
                 className="md:col-span-4 flex flex-col gap-6"
               >
                 {/* PBS Hero Card */}
-                <div className="bg-brand-blue border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] relative overflow-hidden flex flex-col text-white">
-                  <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="bg-brand-blue border-4 border-black p-5 sm:p-6 rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] relative overflow-hidden flex flex-col text-white">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-black uppercase tracking-widest text-blue-100 block">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-100 block">
                         Peak Brain Score
                       </span>
-                      <div className="flex items-baseline gap-2 mt-1">
-                        <span className="text-5xl font-black italic tabular-nums leading-none">
+                      <div className="flex items-baseline gap-1 sm:gap-1.5 mt-1 whitespace-nowrap">
+                        <span className="text-5xl sm:text-5xl font-black italic tabular-nums leading-none">
                           {stats.overallPbs}
                         </span>
-                        <span className="text-sm font-black opacity-75">/ 1000</span>
+                        <span className="text-xs sm:text-sm font-black text-blue-100">/ 1000</span>
                       </div>
                     </div>
-                    <div className="bg-brand-gold text-black border-2 border-black px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">
-                      {overallRank.tier.name}
+                    <div className="flex flex-col items-end gap-1 sm:gap-1.5 shrink-0">
+                      <span className="bg-brand-gold text-black border-2 border-black px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[9px] sm:text-[10px] font-black uppercase">
+                        {overallRank.tier.name}
+                      </span>
+                      <span className="text-[11px] font-bold text-blue-100 tabular-nums">
+                        Sequência {stats.dailyStreak}d
+                      </span>
                     </div>
                   </div>
 
-                  <p className="text-xs font-bold text-blue-100 mb-4">
+                  <p className="text-xs font-bold text-blue-100 mt-3 mb-4">
                     {stats.overallPbs > 0
                       ? `Média da faixa ${stats.profile.ageGroup}: ${cohortBenchmarks.overallAvg} · Top ${100 - cohortPercentile + 1}%`
                       : 'Jogue os desafios para calcular seu PBS pela média dos jogos.'}
                   </p>
 
-                  <div className="bg-white text-gray-900 border-2 border-black p-3.5 rounded-xl mb-4">
-                    <p className="text-xs font-black uppercase text-brand-orange mb-1">
-                      Desafio Hoje · Neural Prime
+                  <div className="bg-white text-gray-900 border-2 border-black p-3 rounded-xl mb-4 shadow-[3px_3px_0_0_rgba(0,0,0,0.25)]">
+                    <p className="text-[11px] font-black uppercase text-brand-orange mb-0.5">
+                      Desafio de hoje · Neural Prime
                     </p>
-                    <p className="text-sm font-bold leading-snug">
+                    <p className="text-[13px] sm:text-sm font-bold leading-snug">
                       {isChallengeDoneToday
-                        ? 'Desafio diário concluído! Sua sequência foi registrada.'
+                        ? 'Desafio diário concluído. Sua sequência foi registrada.'
                         : 'Partida cronometrada com semente diária para elevar seu PBS.'}
                     </p>
                   </div>
 
-                  <div className="flex flex-col gap-2.5 mt-auto">
+                  <div className="flex flex-col gap-2 mt-auto">
                     <button
                       disabled={isChallengeDoneToday}
                       onClick={() => {
@@ -479,54 +538,59 @@ export default function App() {
                         setIsDailyChallenge(true)
                         setCurrentView('TRAINING')
                       }}
-                      className={`brutalist-button w-full text-center ${
-                        isChallengeDoneToday ? 'opacity-50 cursor-not-allowed' : ''
+                      className={`w-full border-4 border-black rounded-xl min-h-12 px-4 py-3 font-black uppercase text-sm transition-[transform,box-shadow] ${
+                        isChallengeDoneToday
+                          ? 'bg-white/95 text-blue-950 border-blue-950 cursor-not-allowed'
+                          : 'bg-brand-gold text-black shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none'
                       }`}
                     >
-                      {isChallengeDoneToday ? 'Desafio Concluído' : 'Jogar Desafio Diário'}
+                      {isChallengeDoneToday ? 'Desafio concluído' : 'Jogar desafio diário'}
                     </button>
 
                     {!stats.profile.calibrated && (
                       <button
                         onClick={() => setShowCalibration(true)}
-                        className="w-full bg-brand-gold text-black border-4 border-black rounded-xl py-2.5 font-black text-xs uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                        className="w-full bg-white text-gray-900 border-4 border-black rounded-xl min-h-11 py-2.5 font-black text-xs uppercase shadow-[3px_3px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                       >
-                        Calibrar Nível Inicial
+                        Calibrar nível inicial
                       </button>
                     )}
                   </div>
                 </div>
 
                 {/* 6 Cognitive Categories Breakdown */}
-                <div className="bg-white border-4 border-black p-5 rounded-3xl shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-black uppercase text-xs text-gray-500 tracking-widest">
-                      6 Áreas Cognitivas
+                <div className="bg-white border-4 border-black p-4 sm:p-5 rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[6px_6px_0_0_#000]">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-black uppercase text-[11px] sm:text-xs text-gray-600 tracking-wider">
+                      6 áreas cognitivas
                     </h3>
                     <button
                       onClick={() => setCurrentView('STATS')}
-                      className="text-xs font-black uppercase text-brand-blue underline underline-offset-4"
+                      className="text-[11px] sm:text-xs font-black uppercase text-brand-blue underline underline-offset-4"
                     >
-                      Ver Radar
+                      Ver radar
                     </button>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-1">
                     {COGNITIVE_CATEGORIES.map((cat) => {
                       const val = categoryScores[cat] || 0
                       const cohortVal = cohortBenchmarks.categories[cat]
                       return (
-                        <div key={cat}>
-                          <div className="flex justify-between items-center text-[11px] font-black mb-1">
-                            <span className="truncate">{cat}</span>
-                            <span className="tabular-nums text-gray-700">
+                        <div key={cat} className="min-w-0">
+                          <div className="flex justify-between items-baseline gap-1.5 text-[11px] font-black mb-1">
+                            <span className="truncate md:hidden">
+                              {SHORT_CATEGORY_LABELS[cat] ?? cat}
+                            </span>
+                            <span className="truncate hidden md:inline">{cat}</span>
+                            <span className="tabular-nums text-gray-700 shrink-0">
                               {val > 0 ? val : '—'}{' '}
-                              <span className="text-[10px] text-gray-400 font-bold">
-                                / {cohortVal}
+                              <span className="text-[10px] text-gray-500 font-bold">
+                                /{cohortVal}
                               </span>
                             </span>
                           </div>
-                          <div className="relative h-2.5 bg-gray-100 border-2 border-black rounded-full overflow-hidden">
+                          <div className="relative h-2 bg-gray-100 border-2 border-black rounded-full overflow-hidden">
                             <div
                               className="absolute top-0 bottom-0 w-0.5 bg-brand-orange z-10"
                               style={{ left: `${cohortVal / 10}%` }}
@@ -545,18 +609,8 @@ export default function App() {
               </motion.div>
 
               {/* Right Column: Game Cards + Extra Mode + Adaptive Circuit Banner */}
-              <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 content-start">
-                {PUZZLES.filter((p) => p.id !== 'time-attack').map((puzzle, idx) => {
-                  const colors = [
-                    'bg-brand-red',
-                    'bg-brand-green',
-                    'bg-brand-gold',
-                    'bg-brand-orange',
-                    'bg-brand-blue',
-                    'bg-amber-300',
-                  ]
-                  const color = colors[idx % colors.length]
-                  const isLightBg = idx === 1 || idx === 2 || idx === 5
+              <div className="md:col-span-8 grid grid-cols-2 gap-3 sm:gap-5 content-start">
+                {PUZZLES.filter((p) => p.id !== 'time-attack').map((puzzle) => {
                   const Icon = IconMap[puzzle.icon as keyof typeof IconMap]
                   const rating = stats.gameRatings[puzzle.id]
                   const gamePbs = rating?.pbs || 0
@@ -567,14 +621,9 @@ export default function App() {
                     <motion.div
                       key={puzzle.id}
                       variants={{
-                        initial: { opacity: 0, y: 20, scale: 0.96 },
-                        animate: { opacity: 1, y: 0, scale: 1 },
-                        exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
-                      }}
-                      whileHover={{
-                        translateY: -6,
-                        scale: 1.015,
-                        transition: { type: 'spring', stiffness: 400, damping: 18 },
+                        initial: { opacity: 0, y: 16 },
+                        animate: { opacity: 1, y: 0 },
+                        exit: { opacity: 0, transition: { duration: 0.12 } },
                       }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => {
@@ -583,61 +632,50 @@ export default function App() {
                         setSelectedDifficulty('ADAPTIVE')
                         setCurrentView('PUZZLE_DETAIL')
                       }}
-                      className={`group cursor-pointer ${color} border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-shadow hover:shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] flex flex-col`}
+                      className="group cursor-pointer bg-white border-[3px] sm:border-4 border-black p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[6px_6px_0_0_#000] flex flex-col min-w-0 transition-[transform,box-shadow] active:translate-y-[2px] active:shadow-none sm:hover:-translate-y-1 sm:hover:shadow-[8px_8px_0_0_#000]"
                     >
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="w-12 h-12 bg-white border-4 border-black rounded-xl flex items-center justify-center">
-                          {Icon && <Icon size={22} className="text-gray-900" />}
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div
+                          className={`w-9 h-9 sm:w-11 sm:h-11 border-2 sm:border-[3px] border-black rounded-xl flex items-center justify-center shrink-0 ${
+                            GAME_ACCENTS[puzzle.id] ?? 'bg-brand-blue text-white'
+                          }`}
+                        >
+                          {Icon && <Icon size={20} />}
                         </div>
                         <div className="text-right tabular-nums">
-                          <span
-                            className={`text-[10px] font-black uppercase block ${
-                              isLightBg ? 'text-gray-800/75' : 'text-white/80'
-                            }`}
-                          >
-                            PBS Jogo
+                          <span className="text-[9px] sm:text-[10px] font-black uppercase text-gray-500 block leading-none">
+                            PBS
                           </span>
-                          <span
-                            className={`text-2xl font-black leading-none ${
-                              isLightBg ? 'text-gray-900' : 'text-white'
-                            }`}
-                          >
+                          <span className="text-lg sm:text-2xl font-black leading-tight text-brand-blue">
                             {gamePbs > 0 ? gamePbs : '—'}
                           </span>
                         </div>
                       </div>
 
-                      <p
-                        className={`text-[11px] font-black uppercase tracking-wide mb-1 ${
-                          isLightBg ? 'text-gray-800/80' : 'text-white/90'
-                        }`}
-                      >
-                        {puzzle.categories.join(' · ')}
+                      <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-gray-500 mb-1 truncate">
+                        <span className="sm:hidden">
+                          {SHORT_CATEGORY_LABELS[puzzle.category] ?? puzzle.category}
+                        </span>
+                        <span className="hidden sm:inline">
+                          {puzzle.categories
+                            .map((category) => SHORT_CATEGORY_LABELS[category] ?? category)
+                            .join(' · ')}
+                        </span>
                       </p>
 
-                      <h3
-                        className={`text-2xl font-black uppercase leading-tight ${
-                          isLightBg ? 'text-gray-900' : 'text-white'
-                        }`}
-                      >
+                      <h3 className="text-base sm:text-xl font-black uppercase leading-tight">
                         {puzzle.name}
                       </h3>
 
-                      <p
-                        className={`font-bold text-sm mt-1.5 mb-5 ${
-                          isLightBg ? 'text-gray-900/85' : 'text-white/90'
-                        }`}
-                      >
+                      <p className="hidden sm:block font-bold text-sm text-gray-600 mt-1.5 mb-4 line-clamp-2">
                         {puzzle.description}
                       </p>
 
-                      <div
-                        className={`mt-auto pt-3 border-t-2 flex items-center justify-between text-xs font-black uppercase tabular-nums ${
-                          isLightBg ? 'border-black/15 text-gray-900' : 'border-white/25 text-white'
-                        }`}
-                      >
-                        <span>{rating && rating.gamesPlayed > 0 ? tier.name : 'Sem patente'}</span>
-                        <span>Nv. Adaptativo {adaptiveLv}</span>
+                      <div className="mt-auto pt-2.5 sm:pt-3 border-t-2 border-black/10 flex items-center justify-between gap-2 text-[9px] sm:text-[11px] font-black uppercase tabular-nums text-gray-700">
+                        <span className="truncate">
+                          {rating && rating.gamesPlayed > 0 ? tier.name : 'Sem patente'}
+                        </span>
+                        <span className="shrink-0">Nv. {adaptiveLv}</span>
                       </div>
                     </motion.div>
                   )
@@ -654,41 +692,37 @@ export default function App() {
                   return (
                     <motion.div
                       variants={{
-                        initial: { opacity: 0, y: 20, scale: 0.98 },
-                        animate: { opacity: 1, y: 0, scale: 1 },
-                        exit: { opacity: 0, y: 14, transition: { duration: 0.16 } },
+                        initial: { opacity: 0, y: 16 },
+                        animate: { opacity: 1, y: 0 },
+                        exit: { opacity: 0, transition: { duration: 0.12 } },
                       }}
-                      whileHover={{
-                        translateY: -4,
-                        transition: { type: 'spring', stiffness: 400, damping: 18 },
-                      }}
-                      className="sm:col-span-2 bg-brand-red border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5"
+                      className="col-span-2 bg-brand-red border-4 border-black p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[6px_6px_0_0_#000] text-white flex flex-col gap-4"
                     >
-                      <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 bg-white border-4 border-black rounded-2xl flex items-center justify-center shrink-0">
-                          <IconMap.Gauge size={28} className="text-gray-900" />
+                      <div className="flex items-start gap-3 sm:gap-4">
+                        <div className="w-11 h-11 sm:w-14 sm:h-14 bg-brand-gold border-2 sm:border-[3px] border-black rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0">
+                          <IconMap.Gauge size={24} className="text-black" />
                         </div>
-                        <div>
-                          <span className="text-[11px] font-black uppercase tracking-wider text-brand-yellow block">
-                            Modo Extra · {timeAttackPuzzle.categories.join(' · ')}
+                        <div className="min-w-0">
+                          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wide text-brand-yellow block">
+                            Modo extra · {timeAttackPuzzle.categories.join(' · ')}
                           </span>
-                          <h4 className="text-2xl sm:text-3xl font-black uppercase leading-tight">
+                          <h4 className="text-xl sm:text-3xl font-black uppercase leading-tight">
                             Time Attack
                           </h4>
-                          <p className="text-sm font-bold text-white/90 mt-1 max-w-md">
+                          <p className="text-xs sm:text-sm font-bold text-red-50 mt-1">
                             {timeAttackPuzzle.description}
                           </p>
-                          <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-black uppercase text-white/95 tabular-nums">
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-black uppercase text-white/95 tabular-nums">
                             <span>PBS: {taPbs > 0 ? taPbs : '—'}</span>
                             <span>
                               {taRating && taRating.gamesPlayed > 0 ? taTier.name : 'Sem patente'}
                             </span>
-                            <span>Nv. Adaptativo {taLv}</span>
+                            <span>Nv. {taLv}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex sm:flex-col gap-2.5 w-full sm:w-auto shrink-0">
+                      <div className="grid grid-cols-2 gap-2 w-full">
                         <button
                           onClick={() => {
                             setCircuitQueue([])
@@ -696,9 +730,9 @@ export default function App() {
                             setSelectedDifficulty('ADAPTIVE')
                             setCurrentView('TRAINING')
                           }}
-                          className="flex-1 bg-brand-gold text-black border-4 border-black px-6 py-2.5 rounded-2xl font-black text-sm uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all whitespace-nowrap"
+                          className="bg-brand-gold text-black border-[3px] sm:border-4 border-black min-h-11 px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm uppercase shadow-[3px_3px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] whitespace-nowrap"
                         >
-                          Jogar Agora
+                          Jogar agora
                         </button>
                         <button
                           onClick={() => {
@@ -707,7 +741,7 @@ export default function App() {
                             setSelectedDifficulty('ADAPTIVE')
                             setCurrentView('PUZZLE_DETAIL')
                           }}
-                          className="flex-1 bg-white text-black border-4 border-black px-6 py-2 rounded-2xl font-black text-xs uppercase hover:bg-brand-yellow transition-colors whitespace-nowrap"
+                          className="bg-white text-black border-[3px] sm:border-4 border-black min-h-11 px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm uppercase active:bg-gray-100 transition-colors whitespace-nowrap"
                         >
                           Detalhes
                         </button>
@@ -716,58 +750,58 @@ export default function App() {
                   )
                 })()}
 
-                <div className="sm:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
                   <motion.div
                     variants={{
-                      initial: { opacity: 0, y: 24, scale: 0.98 },
-                      animate: { opacity: 1, y: 0, scale: 1 },
-                      exit: { opacity: 0, y: 16, transition: { duration: 0.18 } },
+                      initial: { opacity: 0, y: 16 },
+                      animate: { opacity: 1, y: 0 },
+                      exit: { opacity: 0, transition: { duration: 0.12 } },
                     }}
-                    className="bg-gray-900 border-4 border-black p-6 rounded-3xl flex flex-col justify-between items-start gap-4 shadow-[8px_8px_0px_0px_rgba(249,115,22,0.45)]"
+                    className="bg-gray-900 border-4 border-black p-4 sm:p-5 rounded-2xl sm:rounded-3xl flex flex-col justify-between items-start gap-3 shadow-[4px_4px_0_0_#000] sm:shadow-[6px_6px_0_0_#000]"
                   >
                     <div className="flex flex-col text-left">
-                      <span className="text-brand-orange font-black uppercase text-sm">
-                        Circuito Adaptativo · 3 Jogos
+                      <span className="text-orange-400 font-black uppercase text-[11px] sm:text-xs tracking-wide">
+                        Circuito adaptativo · 3 jogos
                       </span>
-                      <h4 className="text-white text-2xl sm:text-3xl font-black tracking-tight uppercase italic">
+                      <h4 className="text-white text-lg sm:text-2xl font-black tracking-tight uppercase leading-tight mt-0.5">
                         Copa Bio-Sensorial
                       </h4>
-                      <p className="text-gray-300 text-xs font-bold mt-1">
-                        Treina suas áreas menos desenvolvidas em sequência para equilibrar o PBS.
+                      <p className="text-gray-300 text-[11px] sm:text-xs font-bold mt-1">
+                        Treine as áreas mais fracas em sequência para equilibrar o PBS.
                       </p>
                     </div>
                     <button
                       onClick={startCircuit}
-                      className="w-full bg-white border-4 border-black px-6 py-3 rounded-2xl font-black text-base hover:bg-brand-orange hover:text-white transition-colors"
+                      className="w-full bg-white text-black border-[3px] sm:border-4 border-black min-h-11 px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm uppercase shadow-[3px_3px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-colors sm:hover:bg-brand-gold"
                     >
-                      JOGAR CIRCUITO
+                      Jogar circuito
                     </button>
                   </motion.div>
 
                   <motion.div
                     variants={{
-                      initial: { opacity: 0, y: 24, scale: 0.98 },
-                      animate: { opacity: 1, y: 0, scale: 1 },
-                      exit: { opacity: 0, y: 16, transition: { duration: 0.18 } },
+                      initial: { opacity: 0, y: 16 },
+                      animate: { opacity: 1, y: 0 },
+                      exit: { opacity: 0, transition: { duration: 0.12 } },
                     }}
-                    className="bg-brand-blue border-4 border-black p-6 rounded-3xl flex flex-col justify-between items-start gap-4 shadow-[8px_8px_0px_0px_rgba(250,204,21,0.7)]"
+                    className="bg-brand-blue border-4 border-black p-4 sm:p-5 rounded-2xl sm:rounded-3xl flex flex-col justify-between items-start gap-3 shadow-[4px_4px_0_0_#000] sm:shadow-[6px_6px_0_0_#000]"
                   >
                     <div className="flex flex-col text-left">
-                      <span className="text-brand-gold font-black uppercase text-sm">
+                      <span className="text-brand-gold font-black uppercase text-[11px] sm:text-xs tracking-wide">
                         Multiplayer · 1v1 · 60s
                       </span>
-                      <h4 className="text-white text-2xl sm:text-3xl font-black tracking-tight uppercase italic">
+                      <h4 className="text-white text-lg sm:text-2xl font-black tracking-tight uppercase leading-tight mt-0.5">
                         Duelo de Cálculo
                       </h4>
-                      <p className="text-blue-100 text-xs font-bold mt-1">
-                        Desafie um amigo na mesma sequência de contas: quem fizer mais pontos vence.
+                      <p className="text-blue-100 text-[11px] sm:text-xs font-bold mt-1">
+                        Desafie um amigo na mesma sequência de contas.
                       </p>
                     </div>
                     <button
                       onClick={() => setCurrentView('DUEL')}
-                      className="w-full bg-brand-gold text-black border-4 border-black px-6 py-3 rounded-2xl font-black text-base hover:bg-white transition-colors"
+                      className="w-full bg-brand-gold text-black border-[3px] sm:border-4 border-black min-h-11 px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm uppercase shadow-[3px_3px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-colors sm:hover:bg-white"
                     >
-                      CRIAR OU ENTRAR
+                      Criar ou entrar
                     </button>
                   </motion.div>
                 </div>
@@ -786,7 +820,7 @@ export default function App() {
             >
               <button
                 onClick={() => setCurrentView('MENU')}
-                className="brutalist-button mb-8 inline-flex items-center gap-2"
+                className="brutalist-button mb-4 sm:mb-8"
               >
                 <IconMap.ChevronLeft size={14} />
                 <span>Voltar</span>
@@ -800,71 +834,77 @@ export default function App() {
                 const { tier, progressToNext } = getRankForPbs(gamePbs)
 
                 return (
-                  <div className="bg-white brutalist-card p-6 sm:p-8">
-                    <div className="flex items-center gap-5 mb-6">
-                      <div className="w-20 h-20 bg-brand-blue border-4 border-black rounded-2xl flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] shrink-0">
+                  <div className="bg-white brutalist-card p-4 sm:p-8">
+                    <div className="flex items-center gap-3 sm:gap-5 mb-4 sm:mb-6">
+                      <div className="w-14 h-14 sm:w-20 sm:h-20 bg-brand-blue border-[3px] sm:border-4 border-black rounded-xl sm:rounded-2xl flex items-center justify-center shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] shrink-0">
                         {(() => {
                           const Icon = IconMap[selectedPuzzle.icon as keyof typeof IconMap]
-                          return Icon ? <Icon size={38} className="text-white" /> : null
+                          return Icon ? <Icon size={28} className="text-white" /> : null
                         })()}
                       </div>
-                      <div>
-                        <span className="text-xs font-black uppercase text-brand-orange tracking-wider block">
+                      <div className="min-w-0">
+                        <span className="text-[10px] sm:text-xs font-black uppercase text-brand-orange tracking-wider block">
                           {selectedPuzzle.categories.join(' · ')}
                         </span>
-                        <h2 className="text-3xl sm:text-4xl font-black tracking-tight uppercase">
+                        <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase leading-tight">
                           {selectedPuzzle.name}
                         </h2>
                       </div>
                     </div>
 
-                    <p className="text-lg font-bold leading-relaxed mb-6 text-gray-600">
+                    <p className="text-sm sm:text-lg font-bold leading-relaxed mb-4 sm:mb-6 text-gray-600">
                       {selectedPuzzle.description}
                     </p>
 
                     {/* PBS & Rank Status */}
-                    <div className="grid grid-cols-3 gap-4 mb-6">
-                      <div className="p-4 bg-brand-yellow border-4 border-black rounded-2xl">
-                        <span className="block text-[10px] font-black uppercase text-gray-500 mb-1">
-                          PBS do Jogo
+                    <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-5 sm:mb-6">
+                      <div className="p-2.5 sm:p-4 bg-brand-yellow border-[3px] sm:border-4 border-black rounded-xl sm:rounded-2xl">
+                        <span className="block text-[9px] sm:text-[10px] font-black uppercase text-gray-600 mb-0.5 sm:mb-1">
+                          PBS
                         </span>
-                        <span className="text-3xl font-black tabular-nums">{gamePbs}</span>
-                        <span className="text-[11px] font-bold text-gray-500 block">
-                          Melhor: {bestPbs}
+                        <span className="text-2xl sm:text-3xl font-black tabular-nums">
+                          {gamePbs}
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-bold text-gray-600 block">
+                          Melhor {bestPbs}
                         </span>
                       </div>
 
                       <div
-                        className={`p-4 border-4 border-black rounded-2xl ${tier.bgClass} ${tier.textClass}`}
+                        className={`p-2.5 sm:p-4 border-[3px] sm:border-4 border-black rounded-xl sm:rounded-2xl ${tier.bgClass} ${tier.textClass}`}
                       >
-                        <span className="block text-[10px] font-black uppercase opacity-75 mb-1">
+                        <span className="block text-[9px] sm:text-[10px] font-black uppercase opacity-75 mb-0.5 sm:mb-1">
                           Patente
                         </span>
-                        <span className="text-lg font-black uppercase leading-tight block">
+                        <span className="text-[10px] sm:text-lg font-black uppercase leading-tight block break-words">
                           {tier.name}
                         </span>
-                        <span className="text-[11px] font-bold opacity-80 block">
-                          Medalha {tier.medal}
+                        <span className="text-[10px] sm:text-[11px] font-bold opacity-80 block">
+                          {tier.medal}
                         </span>
                       </div>
 
-                      <div className="p-4 bg-brand-green/25 border-4 border-black rounded-2xl">
-                        <span className="block text-[10px] font-black uppercase text-gray-600 mb-1">
-                          Nível Adaptativo
+                      <div className="p-2.5 sm:p-4 bg-brand-green/25 border-[3px] sm:border-4 border-black rounded-xl sm:rounded-2xl">
+                        <span className="block text-[9px] sm:text-[10px] font-black uppercase text-gray-600 mb-0.5 sm:mb-1">
+                          Nível
                         </span>
-                        <span className="text-3xl font-black tabular-nums">Nv. {adaptiveLv}</span>
-                        <span className="text-[11px] font-bold text-gray-600 block">de 20</span>
+                        <span className="text-2xl sm:text-3xl font-black tabular-nums">
+                          Nv. {adaptiveLv}
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-bold text-gray-600 block">
+                          de 20
+                        </span>
                       </div>
                     </div>
 
                     {/* Progress to next medal */}
-                    <div className="mb-8 bg-gray-50 border-2 border-black rounded-2xl p-4">
-                      <div className="flex justify-between text-xs font-black uppercase mb-1.5">
-                        <span>Progresso para próxima patente</span>
-                        <span className="tabular-nums">
+                    <div className="mb-4 sm:mb-8 bg-gray-50 border-2 border-black rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+                      <div className="flex justify-between gap-2 text-[11px] sm:text-xs font-black uppercase mb-1.5">
+                        <span>Próxima patente</span>
+                        <span className="tabular-nums shrink-0">
                           {tier.nextMinPbs
                             ? `${gamePbs} / ${tier.nextMinPbs} PBS`
-                            : 'Patente Máxima!'}
+                            : 'Patente máxima'}
                         </span>
                       </div>
                       <div className="h-3 bg-white border-2 border-black rounded-full overflow-hidden">
@@ -875,19 +915,19 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="mb-8">
-                      <span className="block text-[10px] font-black uppercase text-gray-500 mb-3">
-                        Modo de Dificuldade
+                    <div className="mb-4 sm:mb-8">
+                      <span className="block text-[10px] font-black uppercase text-gray-600 mb-2">
+                        Dificuldade
                       </span>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                         {DIFFICULTY_OPTIONS.map((opt) => (
                           <button
                             key={opt.id}
                             onClick={() => setSelectedDifficulty(opt.id)}
-                            className={`py-2.5 px-2 border-4 border-black rounded-xl font-black text-[10px] transition-all ${
+                            className={`min-h-10 py-2 px-2 border-2 sm:border-4 border-black rounded-xl font-black text-[10px] transition-colors ${
                               selectedDifficulty === opt.id
-                                ? 'bg-brand-blue text-white shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] -translate-y-0.5'
-                                : 'bg-white hover:bg-brand-yellow'
+                                ? 'bg-brand-blue text-white shadow-[2px_2px_0_0_#000]'
+                                : 'bg-white active:bg-brand-yellow sm:hover:bg-brand-yellow'
                             }`}
                           >
                             {opt.label}
@@ -896,19 +936,19 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-4">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4">
                       <button
-                        className="flex-1 bg-white border-4 border-black rounded-2xl py-5 font-black text-base tracking-wide uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-2"
+                        className="flex-1 bg-white border-4 border-black rounded-xl sm:rounded-2xl min-h-12 py-3 sm:py-5 font-black text-xs sm:text-base tracking-wide uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] flex items-center justify-center gap-2"
                         onClick={() => setShowTutorial(true)}
                       >
-                        <IconMap.HelpCircle size={20} />
-                        Como Jogar
+                        <IconMap.HelpCircle size={18} />
+                        Como jogar
                       </button>
                       <button
-                        className="flex-[2] bg-brand-blue text-white border-4 border-black rounded-2xl py-5 font-black text-lg tracking-wide uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all"
+                        className="flex-[2] bg-brand-blue text-white border-4 border-black rounded-xl sm:rounded-2xl min-h-12 py-3 sm:py-5 font-black text-base sm:text-lg tracking-wide uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                         onClick={() => setCurrentView('TRAINING')}
                       >
-                        Começar Treino
+                        Começar treino
                       </button>
                     </div>
                   </div>
@@ -948,17 +988,17 @@ export default function App() {
               className="w-full"
             >
               {circuitQueue.length > 0 && (
-                <div className="mb-4 bg-gray-900 text-white border-4 border-black rounded-2xl px-5 py-3 flex items-center justify-between">
-                  <span className="font-black uppercase text-xs text-brand-orange">
+                <div className="mb-3 sm:mb-4 bg-gray-900 text-white border-4 border-black rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span className="font-black uppercase text-[11px] sm:text-xs text-orange-400">
                     Copa Bio-Sensorial · Circuito Adaptativo
                   </span>
-                  <span className="font-black text-xs uppercase tabular-nums">
+                  <span className="font-black text-[11px] sm:text-xs uppercase tabular-nums">
                     Etapa {circuitIndex + 1} de {circuitQueue.length}: {selectedPuzzle.name}
                   </span>
                 </div>
               )}
 
-              <div className="bg-white border-4 border-black rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] p-6 sm:p-8 mb-4">
+              <div className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] p-4 sm:p-8 mb-3 sm:mb-4">
                 {(() => {
                   const startLv = resolveStartAdaptiveLevel(
                     selectedDifficulty,
@@ -1049,7 +1089,7 @@ export default function App() {
                   setCircuitIndex(0)
                   setCurrentView('MENU')
                 }}
-                className="brutalist-button"
+                className="brutalist-button w-full sm:w-auto"
               >
                 Cancelar
               </button>
@@ -1071,14 +1111,14 @@ export default function App() {
 
                 return (
                   <>
-                    <div className="bg-brand-blue border-4 border-black p-8 sm:p-10 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] mb-6 relative overflow-hidden text-white">
-                      <span className="text-xs font-black tracking-[0.2em] opacity-85 mb-2 block uppercase">
-                        PBS da Partida · {selectedPuzzle?.name}
+                    <div className="bg-brand-blue border-4 border-black p-6 sm:p-10 rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] mb-5 sm:mb-6 relative overflow-hidden text-white">
+                      <span className="text-[10px] sm:text-xs font-black tracking-[0.16em] sm:tracking-[0.2em] opacity-85 mb-2 block uppercase">
+                        PBS da partida · {selectedPuzzle?.name}
                       </span>
-                      <h2 className="text-7xl font-black tracking-tighter mb-2 italic tabular-nums">
+                      <h2 className="text-6xl sm:text-7xl font-black tracking-tighter mb-3 italic tabular-nums">
                         {lastResult.sessionPbs}
                       </h2>
-                      <div className="flex items-center justify-center gap-3 text-sm font-black uppercase">
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-sm font-black uppercase">
                         <span className="bg-black/25 px-3 py-1 rounded-lg tabular-nums">
                           PBS Jogo: {updatedRating?.pbs || lastResult.sessionPbs}{' '}
                           <span
@@ -1104,33 +1144,33 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                      <div className="bg-white border-4 border-black p-4 rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                        <span className="text-[10px] font-black uppercase text-gray-500 block mb-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+                      <div className="bg-white border-[3px] sm:border-4 border-black p-3.5 sm:p-4 rounded-2xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000]">
+                        <span className="text-[10px] font-black uppercase text-gray-600 block mb-1">
                           Precisão
                         </span>
                         <span className="text-2xl font-black tabular-nums">
                           {(lastResult.accuracy * 100).toFixed(0)}%
                         </span>
                       </div>
-                      <div className="bg-white border-4 border-black p-4 rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                        <span className="text-[10px] font-black uppercase text-gray-500 block mb-1">
+                      <div className="bg-white border-[3px] sm:border-4 border-black p-3.5 sm:p-4 rounded-2xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000]">
+                        <span className="text-[10px] font-black uppercase text-gray-600 block mb-1">
                           Tempo
                         </span>
                         <span className="text-2xl font-black tabular-nums">
                           {(lastResult.timeSpent / 1000).toFixed(1)}s
                         </span>
                       </div>
-                      <div className="bg-brand-yellow border-4 border-black p-4 rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                        <span className="text-[10px] font-black uppercase text-gray-500 block mb-1">
-                          Nível Adaptativo
+                      <div className="bg-brand-yellow border-[3px] sm:border-4 border-black p-3.5 sm:p-4 rounded-2xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000]">
+                        <span className="text-[10px] font-black uppercase text-gray-600 block mb-1">
+                          Nível adaptativo
                         </span>
-                        <span className="text-xl font-black tabular-nums">
+                        <span className="text-lg sm:text-xl font-black tabular-nums">
                           Nv. {lastResult.adaptiveLevelStart} → {lastResult.adaptiveLevelEnd}
                         </span>
                       </div>
                       <div
-                        className={`border-4 border-black p-4 rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] ${gameRank.tier.bgClass} ${gameRank.tier.textClass}`}
+                        className={`border-[3px] sm:border-4 border-black p-3.5 sm:p-4 rounded-2xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] ${gameRank.tier.bgClass} ${gameRank.tier.textClass}`}
                       >
                         <span className="text-[10px] font-black uppercase opacity-75 block mb-1">
                           Patente
@@ -1157,30 +1197,30 @@ export default function App() {
                     {hasMoreInCircuit ? (
                       <button
                         onClick={handleNextInCircuit}
-                        className="w-full bg-brand-orange border-4 border-black p-5 rounded-2xl font-black text-xl text-white uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                        className="w-full bg-brand-orange border-4 border-black p-4 sm:p-5 rounded-2xl font-black text-base sm:text-xl text-white uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                       >
-                        Próximo Jogo do Circuito ({circuitIndex + 2}/{circuitQueue.length})
+                        Próximo jogo do circuito ({circuitIndex + 2}/{circuitQueue.length})
                       </button>
                     ) : isCircuitFinished ? (
                       <button
                         onClick={handleNextInCircuit}
-                        className="w-full bg-brand-green border-4 border-black p-5 rounded-2xl font-black text-xl text-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                        className="w-full bg-brand-green border-4 border-black p-4 sm:p-5 rounded-2xl font-black text-base sm:text-xl text-black uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                       >
-                        Circuito Concluído · Ver Neuro Perfil
+                        Circuito concluído · Ver Neuro Perfil
                       </button>
                     ) : (
                       <div className="flex gap-3">
                         <button
                           onClick={() => setCurrentView('TRAINING')}
-                          className="flex-1 bg-white border-4 border-black p-4 rounded-2xl font-black text-base uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                          className="flex-1 min-h-12 bg-white border-4 border-black p-3.5 sm:p-4 rounded-2xl font-black text-sm sm:text-base uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                         >
-                          Jogar Novamente
+                          Jogar novamente
                         </button>
                         <button
                           onClick={() => setCurrentView('MENU')}
-                          className="flex-1 bg-brand-orange border-4 border-black p-4 rounded-2xl font-black text-base text-white uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                          className="flex-1 min-h-12 bg-brand-orange border-4 border-black p-3.5 sm:p-4 rounded-2xl font-black text-sm sm:text-base text-white uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                         >
-                          Menu Principal
+                          Menu principal
                         </button>
                       </div>
                     )}
@@ -1197,32 +1237,46 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -24 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="max-w-5xl mx-auto w-full space-y-8"
+              className="max-w-5xl mx-auto w-full space-y-5 sm:space-y-8"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <button onClick={() => setCurrentView('MENU')} className="brutalist-button">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                  <button
+                    onClick={() => setCurrentView('MENU')}
+                    className="brutalist-button w-11 shrink-0"
+                    style={{ paddingInline: 0 }}
+                    aria-label="Voltar ao menu"
+                  >
                     <IconMap.ChevronLeft size={16} />
                   </button>
-                  <div>
-                    <h2 className="text-3xl sm:text-4xl font-black tracking-tight uppercase">
-                      Neuro Perfil · {stats.profile.name}
+                  <div className="min-w-0">
+                    <h2 className="text-2xl sm:text-4xl font-black tracking-tight uppercase leading-none truncate">
+                      Neuro Perfil
                     </h2>
-                    <p className="text-xs font-bold text-gray-500">
-                      {cohortBenchmarks.label} · {stats.profile.occupation}
+                    <p className="text-[11px] sm:text-xs font-bold text-gray-600 mt-1 truncate">
+                      {stats.profile.name} · {cohortBenchmarks.label} · {stats.profile.occupation}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-3">
-                  <button onClick={() => setShowCalibration(true)} className="brutalist-button">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 w-full sm:w-auto">
+                  <button
+                    onClick={() => setShowCalibration(true)}
+                    className="brutalist-button w-full sm:w-auto"
+                  >
                     Calibrar
                   </button>
-                  <button onClick={() => setRankingModalTab('public')} className="brutalist-button">
-                    Ranking Público
+                  <button
+                    onClick={() => setRankingModalTab('public')}
+                    className="brutalist-button w-full sm:w-auto"
+                  >
+                    Ranking público
                   </button>
-                  <button onClick={() => setRankingModalTab('cohort')} className="brutalist-button">
-                    Comparar Faixa
+                  <button
+                    onClick={() => setRankingModalTab('cohort')}
+                    className="brutalist-button w-full sm:w-auto"
+                  >
+                    Comparar faixa
                   </button>
                   <button
                     onClick={async () => {
@@ -1231,56 +1285,54 @@ export default function App() {
                       setPdfExported(true)
                       window.setTimeout(() => setPdfExported(false), 2500)
                     }}
-                    className={`border-4 border-black rounded-xl px-5 py-2 font-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] uppercase text-xs active:translate-y-[2px] active:shadow-none transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                      pdfExported
-                        ? 'bg-brand-green text-black'
-                        : 'bg-brand-gold text-black hover:-translate-y-0.5'
+                    className={`min-h-11 border-4 border-black rounded-xl px-3 py-2 font-black uppercase text-[11px] shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] inline-flex items-center justify-center gap-1.5 w-full sm:w-auto whitespace-nowrap ${
+                      pdfExported ? 'bg-brand-green text-black' : 'bg-brand-gold text-black'
                     }`}
                   >
-                    <IconMap.FileDown size={15} />
-                    <span>{pdfExported ? 'PDF Exportado!' : 'Exportar PDF'}</span>
+                    <IconMap.FileDown size={14} />
+                    <span>{pdfExported ? 'PDF exportado' : 'Exportar PDF'}</span>
                   </button>
                 </div>
               </div>
 
               {/* Top KPIs */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div className="bg-brand-blue text-white border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                  <span className="text-xs font-black uppercase opacity-80 block mb-1">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6">
+                <div className="col-span-2 sm:col-span-1 bg-brand-blue text-white border-4 border-black p-5 sm:p-6 rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
+                  <span className="text-[11px] sm:text-xs font-black uppercase opacity-85 block mb-1">
                     Peak Brain Score (PBS)
                   </span>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-6xl font-black italic tabular-nums">
+                    <span className="text-5xl sm:text-6xl font-black italic tabular-nums leading-none">
                       {stats.overallPbs}
                     </span>
-                    <span className="text-sm font-black opacity-75">/ 1000</span>
+                    <span className="text-sm font-black opacity-80">/ 1000</span>
                   </div>
-                  <span className="text-xs font-bold block mt-2">
-                    Patente: {overallRank.tier.name} · Medalha {overallRank.tier.medal}
+                  <span className="text-[11px] sm:text-xs font-bold block mt-2.5">
+                    {overallRank.tier.name} · Medalha {overallRank.tier.medal}
                   </span>
                 </div>
 
-                <div className="bg-brand-gold border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                  <span className="text-xs font-black uppercase text-gray-800/70 block mb-1">
-                    Comparação Etária
+                <div className="bg-brand-gold border-4 border-black p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
+                  <span className="text-[10px] sm:text-xs font-black uppercase text-gray-800/80 block mb-1 leading-tight">
+                    Comparação etária
                   </span>
-                  <span className="text-5xl font-black italic tabular-nums block">
+                  <span className="text-2xl sm:text-5xl font-black italic tabular-nums block leading-tight whitespace-nowrap">
                     {stats.overallPbs > 0 ? `Top ${100 - cohortPercentile + 1}%` : '--'}
                   </span>
-                  <span className="text-xs font-bold text-gray-900 block mt-2">
-                    Média da faixa {stats.profile.ageGroup}: {cohortBenchmarks.overallAvg} PBS
+                  <span className="text-[10px] sm:text-xs font-bold text-gray-900 block mt-2 leading-snug">
+                    Média {stats.profile.ageGroup}: {cohortBenchmarks.overallAvg} PBS
                   </span>
                 </div>
 
-                <div className="bg-brand-red border-4 border-black p-6 rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] text-white">
-                  <span className="text-xs font-black uppercase opacity-80 block mb-1">
-                    Sessões & Sequência
+                <div className="bg-brand-red border-4 border-black p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] text-white">
+                  <span className="text-[10px] sm:text-xs font-black uppercase opacity-85 block mb-1 leading-tight">
+                    Sessões & sequência
                   </span>
-                  <span className="text-5xl font-black italic tabular-nums block">
+                  <span className="text-2xl sm:text-5xl font-black italic tabular-nums block leading-tight whitespace-nowrap">
                     {stats.sessions.length} jogos
                   </span>
-                  <span className="text-xs font-bold block mt-2">
-                    Streak diário: {stats.dailyStreak} dias
+                  <span className="text-[10px] sm:text-xs font-bold block mt-2 leading-snug">
+                    Sequência de {stats.dailyStreak} dias
                   </span>
                 </div>
               </div>
@@ -1295,10 +1347,10 @@ export default function App() {
               />
 
               {/* Radar + 6 Categories */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 bg-white border-4 border-black rounded-3xl p-4 sm:p-8 shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
                 <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">
-                    Mapa Cognitivo (Você vs Faixa Etária)
+                  <h3 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-gray-600 mb-3">
+                    Mapa cognitivo (você vs faixa)
                   </h3>
                   <CognitiveRadar
                     userScores={categoryScores}
@@ -1307,7 +1359,7 @@ export default function App() {
                   />
                 </div>
 
-                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 content-center">
+                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 content-center">
                   {COGNITIVE_CATEGORIES.map((cat) => {
                     const score = categoryScores[cat] || 0
                     const avg = cohortBenchmarks.categories[cat]
@@ -1345,9 +1397,9 @@ export default function App() {
               </div>
 
               {/* Individual Games & Ranks */}
-              <div className="bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">
-                  Pontuação por Jogo (Média Direta do PBS Geral)
+              <div className="bg-white border-4 border-black rounded-3xl p-4 sm:p-8 shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
+                <h3 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-gray-600 mb-3 sm:mb-4">
+                  Pontuação por jogo (média direta do PBS geral)
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {PUZZLES.map((puzzle) => {
@@ -1392,9 +1444,9 @@ export default function App() {
               </div>
 
               {/* Achievements */}
-              <div className="bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">
-                  Conquistas Cognitivas ({stats.unlockedAchievements.length}/{ACHIEVEMENTS.length})
+              <div className="bg-white border-4 border-black rounded-3xl p-4 sm:p-8 shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
+                <h3 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-gray-600 mb-3 sm:mb-4">
+                  Conquistas cognitivas ({stats.unlockedAchievements.length}/{ACHIEVEMENTS.length})
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {ACHIEVEMENTS.map((ach) => {
@@ -1425,10 +1477,10 @@ export default function App() {
               </div>
 
               {/* History */}
-              <div className="bg-white border-4 border-black rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] overflow-hidden">
-                <div className="p-5 bg-black text-white flex justify-between items-center">
-                  <span className="font-black uppercase text-sm tracking-widest">
-                    Histórico Neural
+              <div className="bg-white border-4 border-black rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] overflow-hidden">
+                <div className="p-4 sm:p-5 bg-black text-white flex justify-between items-center">
+                  <span className="font-black uppercase text-xs sm:text-sm tracking-wider">
+                    Histórico neural
                   </span>
                   <IconMap.History size={20} className="text-brand-orange" />
                 </div>
@@ -1483,9 +1535,9 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {/* Footer */}
-      <footer className="mt-12 max-w-5xl mx-auto w-full flex flex-col md:flex-row justify-between items-center gap-4 pt-8 border-t-4 border-black/10">
-        <div className="flex flex-wrap gap-4">
+      {/* Footer (desktop) */}
+      <footer className="hidden md:flex mt-10 max-w-5xl mx-auto w-full flex-row justify-between items-center gap-4 pt-6 border-t-4 border-black/10">
+        <div className="flex flex-wrap gap-3">
           <button onClick={() => setCurrentView('DUEL')} className="brutalist-button">
             Duelo 1v1
           </button>
@@ -1497,9 +1549,56 @@ export default function App() {
           </button>
         </div>
         <p className="text-gray-500 font-black uppercase text-[10px] tracking-widest">
-          © 2026 NeuroSync Labs · Treinamento Cognitivo Adaptativo
+          © 2026 NeuroSync Labs · Treinamento cognitivo adaptativo
         </p>
       </footer>
+
+      {/* Mobile bottom navigation */}
+      {currentView !== 'TRAINING' && (
+        <nav
+          aria-label="Navegação principal"
+          className="md:hidden fixed inset-x-0 bottom-0 z-40 bg-white border-t-4 border-black pb-safe"
+        >
+          <div className="grid grid-cols-4 max-w-lg mx-auto">
+            <MobileNavButton
+              active={currentView === 'MENU'}
+              icon={<IconMap.Home size={20} />}
+              label="Início"
+              onClick={() => {
+                setCircuitQueue([])
+                setCircuitIndex(0)
+                setSelectedPuzzle(null)
+                setCurrentView('MENU')
+                window.scrollTo({ top: 0 })
+              }}
+            />
+            <MobileNavButton
+              active={currentView === 'DUEL'}
+              icon={<IconMap.Zap size={20} />}
+              label="Duelo"
+              onClick={() => {
+                setCurrentView('DUEL')
+                window.scrollTo({ top: 0 })
+              }}
+            />
+            <MobileNavButton
+              active={rankingModalTab !== null}
+              icon={<IconMap.Trophy size={20} />}
+              label="Ranking"
+              onClick={() => setRankingModalTab('public')}
+            />
+            <MobileNavButton
+              active={currentView === 'STATS'}
+              icon={<IconMap.Activity size={20} />}
+              label="Perfil"
+              onClick={() => {
+                setCurrentView('STATS')
+                window.scrollTo({ top: 0 })
+              }}
+            />
+          </div>
+        </nav>
+      )}
 
       {/* Modals */}
       {showCalibration && (

@@ -70,7 +70,7 @@ function PlayerSlot({
 }) {
   if (!player) {
     return (
-      <div className="border-4 border-dashed border-black/40 rounded-2xl p-4 text-center bg-gray-50">
+      <div className="border-[3px] sm:border-4 border-dashed border-black/40 rounded-xl sm:rounded-2xl p-3 sm:p-4 text-center bg-gray-50">
         <p className="text-xs font-black uppercase text-gray-500">{emptyLabel}</p>
       </div>
     )
@@ -256,22 +256,22 @@ export default function DuelView({
       animate={{ opacity: 1, y: 0 }}
       className="max-w-3xl mx-auto w-full"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
         <div>
-          <span className="text-xs font-black uppercase tracking-widest text-brand-orange block">
+          <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider sm:tracking-widest text-brand-orange block">
             Multiplayer · 1v1 · SQLite
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+          <h2 className="text-xl sm:text-3xl font-black uppercase tracking-tight leading-tight">
             Duelo de Cálculo Rápido
           </h2>
-          <p className="text-xs font-bold text-gray-600 mt-1">
+          <p className="text-[11px] sm:text-xs font-bold text-gray-600 mt-1">
             Mesmas contas, mesmo relógio de 60s. Quem fizer mais pontos leva.
           </p>
         </div>
         <button
           type="button"
           onClick={onExit}
-          className="brutalist-button inline-flex items-center gap-1.5"
+          className="brutalist-button inline-flex items-center gap-1.5 self-start"
         >
           <IconMap.ChevronLeft size={14} />
           Voltar ao menu
@@ -281,15 +281,15 @@ export default function DuelView({
       {error && (
         <div
           role="alert"
-          className="mb-4 border-4 border-black rounded-2xl bg-red-100 p-4 text-sm font-black text-red-800"
+          className="mb-4 border-4 border-black rounded-xl sm:rounded-2xl bg-red-100 p-3 sm:p-4 text-xs sm:text-sm font-black text-red-800"
         >
           {error}
         </div>
       )}
 
       {phase === 'lobby' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <section className="bg-brand-blue text-white border-4 border-black rounded-3xl p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-5">
+          <section className="bg-brand-blue text-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] flex flex-col">
             <IconMap.Trophy size={28} className="text-brand-gold mb-2" />
             <h3 className="text-xl font-black uppercase">Criar sala</h3>
             <p className="text-sm font-bold text-blue-100 mt-1 mb-4">
@@ -299,13 +299,13 @@ export default function DuelView({
               type="button"
               onClick={() => void handleCreate()}
               disabled={busy}
-              className="mt-auto bg-brand-gold text-black border-4 border-black rounded-2xl py-3.5 px-4 font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all disabled:opacity-60"
+              className="mt-auto min-h-12 bg-brand-gold text-black border-4 border-black rounded-xl sm:rounded-2xl py-3 px-4 font-black uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] disabled:opacity-60"
             >
               {busy ? 'Criando...' : 'Criar sala'}
             </button>
           </section>
 
-          <section className="bg-white border-4 border-black rounded-3xl p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex flex-col">
+          <section className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] flex flex-col">
             <IconMap.User size={28} className="text-brand-blue mb-2" />
             <h3 className="text-xl font-black uppercase">Entrar com código</h3>
             <p className="text-sm font-bold text-gray-600 mt-1 mb-4">
@@ -329,12 +329,12 @@ export default function DuelView({
                   maxLength={6}
                   autoComplete="off"
                   placeholder="ABC234"
-                  className="flex-1 min-w-0 border-4 border-black rounded-xl px-3 py-2.5 font-black text-lg uppercase tracking-[0.18em] focus:outline-none focus:bg-brand-yellow"
+                  className="flex-1 min-w-0 min-h-12 border-4 border-black rounded-xl px-3 py-2 font-black text-base sm:text-lg uppercase tracking-[0.16em] sm:tracking-[0.18em] focus:outline-none focus:bg-brand-yellow"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="bg-brand-blue text-white border-4 border-black rounded-xl px-5 font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all disabled:opacity-60"
+                  className="min-h-12 bg-brand-blue text-white border-4 border-black rounded-xl px-4 sm:px-5 font-black uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] disabled:opacity-60"
                 >
                   Entrar
                 </button>
@@ -345,20 +345,20 @@ export default function DuelView({
       )}
 
       {phase === 'room' && room && (
-        <div className="bg-white border-4 border-black rounded-3xl p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
           {room.status === 'finished' ? (
             <div className="text-center">
               <h3
-                className={`text-3xl sm:text-4xl font-black uppercase italic ${
+                className={`text-2xl sm:text-4xl font-black uppercase italic ${
                   room.isDraw ? 'text-amber-600' : iWon ? 'text-green-700' : 'text-brand-red'
                 }`}
               >
                 {headline}
               </h3>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1 mb-5">
+              <p className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider sm:tracking-widest mt-1 mb-4 sm:mb-5">
                 Sala {room.code} · Cálculo Rápido · 60s
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-5">
                 <PlayerSlot
                   player={room.host}
                   isMe={room.host.playerId === myPlayerId}
@@ -372,7 +372,7 @@ export default function DuelView({
                   emptyLabel="Adversário não entrou"
                 />
               </div>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 justify-center">
                 <button
                   type="button"
                   onClick={() => void handleCreate()}
@@ -397,7 +397,7 @@ export default function DuelView({
           ) : room.status === 'expired' ? (
             <div className="text-center py-4">
               <IconMap.Timer size={36} className="mx-auto text-brand-orange mb-2" />
-              <h3 className="text-2xl font-black uppercase">Sala expirada</h3>
+              <h3 className="text-xl sm:text-2xl font-black uppercase">Sala expirada</h3>
               <p className="text-sm font-bold text-gray-600 mt-1 mb-5">
                 Esta sala passou de 2 horas e não aceita mais jogadas. Crie uma nova para jogar.
               </p>
@@ -412,18 +412,20 @@ export default function DuelView({
             </div>
           ) : (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-5">
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-gray-500 block">
                     Código da sala
                   </span>
-                  <p className="text-4xl font-black tracking-[0.22em] tabular-nums">{room.code}</p>
+                  <p className="text-3xl sm:text-4xl font-black tracking-[0.2em] sm:tracking-[0.22em] tabular-nums">
+                    {room.code}
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void copyInvite()}
-                    className="brutalist-button inline-flex items-center gap-1.5"
+                    className="brutalist-button inline-flex items-center gap-1.5 px-2.5 sm:px-4 text-[10px] sm:text-xs"
                   >
                     <IconMap.Check size={13} />
                     {copied ? 'Link copiado!' : 'Copiar convite'}
@@ -431,7 +433,7 @@ export default function DuelView({
                   <button
                     type="button"
                     onClick={() => void refreshRoom()}
-                    className="brutalist-button inline-flex items-center gap-1.5"
+                    className="brutalist-button inline-flex items-center gap-1.5 px-2.5 sm:px-4 text-[10px] sm:text-xs"
                   >
                     <IconMap.RefreshCw size={13} />
                     Atualizar
@@ -439,14 +441,14 @@ export default function DuelView({
                 </div>
               </div>
 
-              <div className="bg-brand-yellow border-2 border-black rounded-xl p-3 mb-5">
+              <div className="bg-brand-yellow border-2 border-black rounded-xl p-2.5 sm:p-3 mb-4 sm:mb-5">
                 <span className="text-[10px] font-black uppercase text-gray-700 block mb-0.5">
                   Link do duelo
                 </span>
                 <p className="text-xs font-bold break-all">{shareLink}</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-5">
                 <PlayerSlot
                   player={room.host}
                   isMe={room.host.playerId === myPlayerId}
@@ -497,7 +499,7 @@ export default function DuelView({
                       setError(null)
                       setPhase('playing')
                     }}
-                    className="w-full bg-brand-orange text-white border-4 border-black rounded-2xl py-4 font-black text-xl uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-y-0.5 transition-all"
+                    className="w-full min-h-14 bg-brand-orange text-white border-4 border-black rounded-xl sm:rounded-2xl py-3.5 font-black text-lg sm:text-xl uppercase shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow]"
                   >
                     Jogar minha vez
                   </button>
@@ -516,7 +518,7 @@ export default function DuelView({
       )}
 
       {phase === 'playing' && room && (
-        <div className="bg-white border-4 border-black rounded-3xl p-6 sm:p-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+        <div className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000]">
           <div className="text-center mb-5">
             <span className="text-xs font-black uppercase tracking-widest text-brand-orange">
               Duelo em andamento · Sala {room.code}

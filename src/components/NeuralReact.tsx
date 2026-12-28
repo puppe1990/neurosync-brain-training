@@ -143,9 +143,9 @@ export default function NeuralReact({
   }
 
   return (
-    <div className="flex flex-col items-center max-w-md mx-auto h-[26rem]">
-      <div className="w-full flex justify-between items-center mb-6">
-        <h4 className="text-lg font-black uppercase tracking-tight">
+    <div className="flex flex-col items-center max-w-md mx-auto w-full h-[22rem] sm:h-[26rem]">
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
+        <h4 className="text-base sm:text-lg font-black uppercase tracking-tight">
           Tentativa {Math.min(5, attempts.length + 1)} de 5
         </h4>
         <div className="bg-brand-gold border-4 border-black px-3 py-1 rounded-lg flex items-center gap-1.5">
@@ -171,7 +171,7 @@ export default function NeuralReact({
                     : 'bg-brand-blue'
         }`}
       >
-        <span className="text-3xl sm:text-4xl font-black text-white uppercase italic drop-shadow">
+        <span className="text-2xl sm:text-4xl font-black text-white uppercase italic text-balance">
           {gameState === 'WAITING' && 'ESPERE O VERDE...'}
           {gameState === 'READY' && 'CLIQUE AGORA!'}
           {gameState === 'DECOY' && 'SINAL FALSO — NÃO CLIQUE!'}

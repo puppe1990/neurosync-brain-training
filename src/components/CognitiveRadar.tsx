@@ -55,10 +55,9 @@ export default function CognitiveRadar({
   return (
     <div className="flex flex-col items-center">
       <svg
-        width={size}
-        height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="overflow-visible"
+        className="w-full h-auto max-w-full overflow-visible"
+        style={{ maxWidth: size }}
         role="img"
         aria-label="Gráfico radar das seis categorias cognitivas comparado à média da faixa etária"
       >

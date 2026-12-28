@@ -152,31 +152,33 @@ export default function StroopTest({
   const correctColorName = COLORS.find((c) => c.id === currentChallenge?.correctId)?.name
 
   return (
-    <div className="flex flex-col items-center max-w-sm mx-auto">
-      <div className="w-full flex justify-between items-center mb-6 gap-2">
-        <div className="bg-black text-white px-4 py-2 border-2 border-black rounded-lg shadow-[4px_4px_0px_0px_rgba(37,99,235,1)]">
+    <div className="flex flex-col items-center max-w-sm mx-auto w-full">
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
+        <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
           <div className="flex items-center gap-2">
             <IconMap.Timer size={14} className="text-brand-gold" />
-            <span className="font-black text-xl italic tabular-nums">{timeLeft}s</span>
+            <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
           </div>
         </div>
 
-        <div className="bg-brand-gold border-4 border-black px-3 py-1.5 rounded-lg text-center">
+        <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
             Adaptativo
           </span>
-          <span className="font-black text-base tabular-nums">Nv. {adaptiveLevel}</span>
+          <span className="font-black text-sm sm:text-base tabular-nums">Nv. {adaptiveLevel}</span>
         </div>
 
         <div className="flex flex-col items-end">
           <span className="text-[10px] font-black opacity-50 uppercase tracking-widest">
             Pontos
           </span>
-          <span className="font-black text-2xl text-brand-orange tabular-nums">{score}</span>
+          <span className="font-black text-xl sm:text-2xl text-brand-orange tabular-nums">
+            {score}
+          </span>
         </div>
       </div>
 
-      <div className="text-center mb-6 h-10 flex items-center justify-center font-black text-xs tracking-widest text-gray-900 border-b-4 border-black w-full uppercase">
+      <div className="text-center mb-4 sm:mb-6 min-h-9 flex items-center justify-center font-black text-[10px] sm:text-xs tracking-wider sm:tracking-widest text-gray-900 border-b-4 border-black w-full uppercase">
         {adaptiveLevel >= 9 ? 'QUAL A COR DA FONTE? · POSIÇÕES DINÂMICAS' : 'QUAL A COR DA FONTE?'}
       </div>
 
@@ -190,7 +192,7 @@ export default function StroopTest({
           backgroundColor: feedback === 'wrong' ? '#fee2e2' : '#ffffff',
         }}
         transition={{ duration: 0.14 }}
-        className="bg-white border-4 border-black p-10 w-full text-center rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] mb-8 overflow-hidden relative"
+        className="bg-white border-4 border-black p-6 sm:p-10 w-full text-center rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] mb-4 sm:mb-8 overflow-hidden relative"
       >
         <AnimatePresence>
           {feedback === 'wrong' && (
@@ -208,25 +210,25 @@ export default function StroopTest({
           )}
         </AnimatePresence>
         <h2
-          className="text-5xl font-black uppercase tracking-tighter"
+          className="text-4xl sm:text-5xl font-black uppercase tracking-tighter"
           style={{ color: currentChallenge?.colorHex }}
         >
           {currentChallenge?.text}
         </h2>
       </motion.div>
 
-      <div className="grid grid-cols-2 gap-3 w-full">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full">
         {buttonOrder.map((color) => (
           <button
             key={color.id}
             onClick={() => handleSelection(color.id)}
             disabled={feedback === 'wrong'}
             className={`
-              p-4 border-4 border-black rounded-xl font-black text-xs shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all uppercase
+              min-h-12 p-3 sm:p-4 border-[3px] sm:border-4 border-black rounded-xl font-black text-[11px] sm:text-xs shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] transition-[transform,box-shadow,background-color] uppercase
               ${
                 feedback === 'wrong' && color.id === currentChallenge?.correctId
-                  ? 'bg-brand-green -translate-y-1 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]'
-                  : 'bg-white hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]'
+                  ? 'bg-brand-green -translate-y-1'
+                  : 'bg-white sm:hover:-translate-y-0.5'
               }
               active:translate-y-[2px] active:shadow-none
               disabled:cursor-not-allowed

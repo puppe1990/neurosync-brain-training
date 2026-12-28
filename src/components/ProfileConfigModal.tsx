@@ -34,18 +34,20 @@ export default function ProfileConfigModal({
   const [confirmReset, setConfirmReset] = useState(false)
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white border-4 border-black rounded-3xl shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] max-w-lg w-full p-6 sm:p-8 my-auto"
+        className="bg-white border-4 border-black rounded-2xl sm:rounded-3xl shadow-[5px_5px_0_0_#000] sm:shadow-[10px_10px_0_0_#000] max-w-lg w-full p-4 sm:p-8 my-auto"
       >
         <div className="flex items-center justify-between mb-6">
           <div>
             <span className="text-xs font-black uppercase tracking-widest text-brand-blue">
               Configurações & Perfil
             </span>
-            <h2 className="text-2xl font-black uppercase tracking-tight">Ajuste de Perfil</h2>
+            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight">
+              Ajuste de perfil
+            </h2>
           </div>
           <button onClick={onClose} className="brutalist-button">
             Fechar
@@ -169,7 +171,7 @@ export default function ProfileConfigModal({
                 onSave({ ...draft, name: draft.name.trim() || 'Atleta Neural' })
                 onClose()
               }}
-              className="w-full bg-brand-blue text-white border-4 border-black rounded-2xl py-3 font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+              className="w-full min-h-12 bg-brand-blue text-white border-4 border-black rounded-xl sm:rounded-2xl py-3 font-black uppercase shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] active:translate-y-[2px] active:shadow-none"
             >
               Salvar Alterações
             </button>
@@ -179,7 +181,7 @@ export default function ProfileConfigModal({
                 onClose()
                 onRecalibrate()
               }}
-              className="w-full bg-brand-yellow border-4 border-black rounded-2xl py-3 font-black text-sm uppercase"
+              className="w-full min-h-12 bg-brand-yellow border-4 border-black rounded-xl sm:rounded-2xl py-3 font-black text-xs sm:text-sm uppercase"
             >
               Refazer Teste de Calibração Inicial
             </button>

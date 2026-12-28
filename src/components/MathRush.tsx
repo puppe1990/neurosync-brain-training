@@ -152,61 +152,68 @@ export default function MathRush({
   }, [handleInput, userInput])
 
   return (
-    <div className="flex flex-col items-center max-w-sm mx-auto">
-      <div className="w-full flex justify-between items-center mb-8 gap-2">
+    <div className="flex flex-col items-center max-w-sm mx-auto w-full">
+      <div className="w-full flex justify-between items-center mb-4 sm:mb-7 gap-2">
         <div className="flex flex-col gap-1">
-          <div className="bg-black text-white px-4 py-2 border-2 border-black rounded-lg shadow-[4px_4px_0px_0px_rgba(37,99,235,1)]">
-            <div className="flex items-center gap-2">
+          <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <IconMap.Timer size={14} className="text-brand-gold" />
-              <span className="font-black text-xl italic tabular-nums">{timeLeft}s</span>
+              <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
             </div>
           </div>
           {isDaily && (
-            <div className="text-[10px] font-black uppercase text-brand-orange bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+            <div className="text-[9px] font-black uppercase text-orange-400 bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
               <IconMap.Zap size={10} />
-              Desafio Diário
+              Desafio diário
             </div>
           )}
           {isDuel && (
-            <div className="text-[10px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+            <div className="text-[9px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
               <IconMap.Zap size={10} />
               Duelo 1v1
             </div>
           )}
         </div>
 
-        <div className="bg-brand-gold border-4 border-black px-3 py-1.5 rounded-lg text-center">
+        <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
             {isDuel ? 'Duelo' : 'Adaptativo'}
           </span>
-          <span className="font-black text-base tabular-nums">Nv. {adaptiveLevel}</span>
+          <span className="font-black text-sm sm:text-base tabular-nums">Nv. {adaptiveLevel}</span>
         </div>
 
-        <div className="bg-brand-green border-4 border-black px-4 py-2 rounded-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-          <div className="flex items-center gap-2">
+        <div className="bg-brand-green border-[3px] sm:border-4 border-black px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000]">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <IconMap.Target size={14} className="text-black" />
-            <span className="font-black text-xl tabular-nums">{solvedCount}</span>
+            <span className="font-black text-lg sm:text-xl tabular-nums">{solvedCount}</span>
           </div>
         </div>
       </div>
 
       <motion.div
         key={question?.text}
-        initial={{ scale: 0.9, rotate: -1 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ duration: 0.15 }}
-        className="bg-white border-4 border-black p-10 w-full text-center rounded-3xl shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] mb-8 relative overflow-hidden"
+        initial={{ scale: 0.94, opacity: 0.6 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.12 }}
+        className="bg-white border-4 border-black px-4 py-5 sm:p-10 w-full text-center rounded-2xl sm:rounded-3xl shadow-[4px_4px_0_0_#000] sm:shadow-[8px_8px_0_0_#000] mb-3 sm:mb-5 relative overflow-hidden"
       >
-        <div className="absolute top-0 right-0 w-20 h-20 bg-brand-gold/20 rounded-full -translate-y-1/2 translate-x-1/2" />
-        <span className="text-xs font-black tracking-[0.2em] text-gray-500 mb-2 block uppercase">
+        <div className="absolute top-0 right-0 w-16 h-16 sm:w-20 sm:h-20 bg-brand-gold/20 rounded-full -translate-y-1/2 translate-x-1/2" />
+        <span className="text-[10px] sm:text-xs font-black tracking-[0.14em] sm:tracking-[0.2em] text-gray-600 mb-1.5 sm:mb-2 block uppercase">
           Agilidade Mental · Sequência {streak}
         </span>
-        <h2 className="text-5xl font-black tabular-nums tracking-tighter text-gray-900">
+        <h2 className="text-4xl sm:text-5xl font-black tabular-nums tracking-tighter text-gray-900">
           {question?.text}
         </h2>
       </motion.div>
 
-      <div className="grid grid-cols-3 gap-3 w-full">
+      <div className="w-full bg-brand-yellow border-[3px] sm:border-4 border-black rounded-xl h-12 sm:h-14 mb-3 sm:mb-4 flex items-center justify-center gap-2 shadow-[3px_3px_0_0_#000] tabular-nums">
+        <span className="text-[10px] font-black uppercase text-gray-600">Resposta</span>
+        <span className="font-black italic text-2xl sm:text-3xl text-brand-blue leading-none">
+          {userInput || '??'}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, '-', 0, 'CLR'].map((btn) => (
           <button
             key={btn}
@@ -216,17 +223,13 @@ export default function MathRush({
               else handleInput(userInput + btn)
             }}
             className={`
-              p-4 border-4 border-black rounded-xl font-black text-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-y-[2px] active:shadow-none
-              ${btn === 'CLR' ? 'bg-brand-red text-white' : 'bg-white hover:bg-brand-yellow'}
+              min-h-[52px] sm:min-h-14 p-0 border-[3px] sm:border-4 border-black rounded-xl font-black text-xl sm:text-2xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] transition-[transform,box-shadow,background-color] active:translate-y-[2px] active:shadow-none
+              ${btn === 'CLR' ? 'bg-brand-red text-white' : 'bg-white sm:hover:bg-brand-yellow'}
             `}
           >
             {btn}
           </button>
         ))}
-      </div>
-
-      <div className="mt-6 font-black italic text-4xl h-14 flex items-center justify-center text-brand-blue tabular-nums">
-        {userInput || '??'}
       </div>
     </div>
   )
