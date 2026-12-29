@@ -58,6 +58,50 @@ test('POST /api/v1/duels accepts grid-memory rooms', async () => {
   })
 })
 
+test('POST /api/v1/duels accepts shape-stack rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Rotação')
+    const created = await createDuel(ctx, host, { gameId: 'shape-stack' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'shape-stack')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
+test('POST /api/v1/duels accepts pattern-pursuit rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Pattern')
+    const created = await createDuel(ctx, host, { gameId: 'pattern-pursuit' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'pattern-pursuit')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
+test('POST /api/v1/duels accepts neural-react rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Neural')
+    const created = await createDuel(ctx, host, { gameId: 'neural-react' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'neural-react')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
+test('POST /api/v1/duels accepts time-attack rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Time Attack')
+    const created = await createDuel(ctx, host, { gameId: 'time-attack' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'time-attack')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
 test('GET /api/v1/duels/:code reads a room publicly and normalizes lowercase codes', async () => {
   await withServer(async (ctx) => {
     const host = await registerPlayer(ctx, 'Host')

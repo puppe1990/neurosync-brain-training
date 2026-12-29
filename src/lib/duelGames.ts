@@ -45,6 +45,42 @@ export const DUEL_GAMES: DuelGameDefinition[] = [
     ruleSummary: 'Mesma sequência de padrões para os dois · 60 segundos · PBS decide.',
     sequenceLabel: 'padrões',
   },
+  {
+    id: 'shape-stack',
+    name: 'Rotação Mental',
+    category: 'Resolução de Problemas',
+    icon: 'RotateCw',
+    tagline: 'Diga se as grades são iguais após rotação.',
+    ruleSummary: 'Mesma sequência de grades para os dois · 60 segundos · PBS decide.',
+    sequenceLabel: 'grades',
+  },
+  {
+    id: 'pattern-pursuit',
+    name: 'Pattern Pursuit',
+    category: 'Foco',
+    icon: 'Search',
+    tagline: 'Encontre o ícone intruso na grade o mais rápido possível.',
+    ruleSummary: 'Mesma sequência de grades para os dois · 60 segundos · PBS decide.',
+    sequenceLabel: 'grades',
+  },
+  {
+    id: 'neural-react',
+    name: 'Neural React',
+    category: 'Emoção',
+    icon: 'Zap',
+    tagline: 'Reaja ao verde e resista aos sinais falsos.',
+    ruleSummary: 'Mesma sequência de estímulos para os dois · 60 segundos · PBS decide.',
+    sequenceLabel: 'estímulos',
+  },
+  {
+    id: 'time-attack',
+    name: 'Time Attack',
+    category: 'Agilidade Mental',
+    icon: 'Gauge',
+    tagline: 'Sequências de setas e números contra o relógio.',
+    ruleSummary: 'Mesma sequência de desafios para os dois · 60 segundos · PBS decide.',
+    sequenceLabel: 'desafios',
+  },
 ]
 
 export function findDuelGame(gameId?: string | null): DuelGameDefinition {

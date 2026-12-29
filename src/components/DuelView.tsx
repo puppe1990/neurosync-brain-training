@@ -12,6 +12,10 @@ import { useDuelSession } from '../hooks/useDuelSession'
 import MathRush from './MathRush'
 import StroopTest from './StroopTest'
 import GridMemory from './GridMemory'
+import ShapeStack from './ShapeStack'
+import PatternPursuit from './PatternPursuit'
+import NeuralReact from './NeuralReact'
+import TimeAttack from './TimeAttack'
 import DuelLobby from './DuelLobby'
 import DuelPlayingPanel, { type DuelGameProps } from './DuelPlayingPanel'
 import DuelRoomPanel from './DuelRoomPanel'
@@ -41,6 +45,49 @@ function renderDefaultDuelGame({ gameId, duelSeed, onFinish, onDuelProgress }: D
   if (gameId === 'grid-memory') {
     return (
       <GridMemory
+        difficulty="NORMAL"
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
+  if (gameId === 'shape-stack') {
+    return (
+      <ShapeStack
+        difficulty="NORMAL"
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
+  if (gameId === 'pattern-pursuit') {
+    return (
+      <PatternPursuit
+        difficulty="NORMAL"
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
+  if (gameId === 'neural-react') {
+    return (
+      <NeuralReact
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
+  if (gameId === 'time-attack') {
+    return (
+      <TimeAttack
         difficulty="NORMAL"
         initialAdaptiveLevel={DUEL_FIXED_LEVEL}
         duelSeed={duelSeed}

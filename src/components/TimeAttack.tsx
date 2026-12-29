@@ -8,6 +8,12 @@ import { motion, AnimatePresence } from 'motion/react'
 import { IconMap } from '../icons'
 import { Difficulty } from '../types'
 import { audio } from '../lib/audio'
+import { createSeededRandom, DUEL_LEVEL, type RandomSource } from '../lib/mathQuestions'
+import {
+  generateTimeAttackChallenge,
+  type TimeAttackChallenge,
+  type TimeAttackDirection,
+} from '../lib/timeAttackChallenge'
 
 interface TimeAttackProps {
   difficulty: Difficulty
@@ -19,50 +25,38 @@ interface TimeAttackProps {
     timeSpent: number,
     finalAdaptiveLevel?: number,
   ) => void
+  duelSeed?: number
+  onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }
-
-type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT'
-
-type SequenceChallenge =
-  | {
-      kind: 'ARROWS'
-      id: number
-      sequence: Direction[]
-      stepIndex: number
-    }
-  | {
-      kind: 'NUMBERS'
-      id: number
-      tiles: number[]
-      expectedOrder: number[]
-      stepIndex: number
-      descending: boolean
-    }
-
-const DIRECTIONS: Direction[] = ['UP', 'RIGHT', 'DOWN', 'LEFT']
 
 export default function TimeAttack({
   difficulty,
   initialAdaptiveLevel = 3,
   onLiveProgress,
   onFinish,
+  duelSeed,
+  onDuelProgress,
 }: TimeAttackProps) {
+  const isDuel = typeof duelSeed === 'number'
   const getInitialSeconds = () => {
+    if (isDuel) return 60
     if (difficulty === 'EASY') return 25
     if (difficulty === 'HARD') return 17
     if (difficulty === 'CHAMPION') return 15
     return 20
   }
 
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
-  const [timeLeftMs, setTimeLeftMs] = useState(getInitialSeconds() * 1000)
+  const [adaptiveLevel, setAdaptiveLevel] = useState(() =>
+    isDuel ? DUEL_LEVEL : initialAdaptiveLevel,
+  )
+  const [timeLeftMs, setTimeLeftMs] = useState(() => getInitialSeconds() * 1000)
   const [score, setScore] = useState(0)
   const [combo, setCombo] = useState(1)
   const [streak, setStreak] = useState(0)
   const [sequencesCleared, setSequencesCleared] = useState(0)
-  const [hits, setHits] = useState(0)
-  const [mistakes, setMistakes] = useState(0)
-  const [challenge, setChallenge] = useState<SequenceChallenge | null>(null)
+  const [, setHits] = useState(0)
+  const [, setMistakes] = useState(0)
+  const [challenge, setChallenge] = useState<TimeAttackChallenge | null>(null)
   const [bonusBanner, setBonusBanner] = useState<{
     text: string
     positive: boolean
@@ -74,65 +68,24 @@ export default function TimeAttack({
   const finishedRef = useRef(false)
   const lastTickSecondRef = useRef<number>(getInitialSeconds())
 
-  // Refs for latest state inside interval finish check
   const scoreRef = useRef(0)
   const hitsRef = useRef(0)
   const mistakesRef = useRef(0)
-  const levelRef = useRef(initialAdaptiveLevel)
+  const sequencesRef = useRef(0)
+  const levelRef = useRef(isDuel ? DUEL_LEVEL : initialAdaptiveLevel)
+  const rngRef = useRef<RandomSource>(
+    typeof duelSeed === 'number' ? createSeededRandom(duelSeed) : Math.random,
+  )
 
-  useEffect(() => {
-    scoreRef.current = score
-  }, [score])
-  useEffect(() => {
-    hitsRef.current = hits
-  }, [hits])
-  useEffect(() => {
-    mistakesRef.current = mistakes
-  }, [mistakes])
-  useEffect(() => {
-    levelRef.current = adaptiveLevel
-  }, [adaptiveLevel])
-
-  const generateChallenge = useCallback((lv: number, previousKind?: 'ARROWS' | 'NUMBERS') => {
-    challengeCounterRef.current += 1
-    const id = challengeCounterRef.current
-
-    // Alternate or randomize between ARROWS and NUMBERS
-    const kind: 'ARROWS' | 'NUMBERS' =
-      previousKind === 'ARROWS' ? 'NUMBERS' : previousKind === 'NUMBERS' ? 'ARROWS' : 'ARROWS'
-
-    if (kind === 'ARROWS') {
-      const length = lv <= 3 ? 3 : lv <= 8 ? 4 : lv <= 14 ? 5 : 6
-      const sequence: Direction[] = Array.from({ length }, () => {
-        return DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)]
-      })
-      setChallenge({
-        kind: 'ARROWS',
-        id,
-        sequence,
-        stepIndex: 0,
-      })
-    } else {
-      const count = lv <= 4 ? 4 : lv <= 11 ? 5 : 6
-      const maxRange = 20 + lv * 5
-      const pool = new Set<number>()
-      while (pool.size < count) {
-        pool.add(Math.floor(Math.random() * maxRange) + 1)
-      }
-      const tiles = Array.from(pool)
-      const descending = lv >= 6 && Math.random() < 0.45
-      const expectedOrder = [...tiles].sort((a, b) => (descending ? b - a : a - b))
-
-      setChallenge({
-        kind: 'NUMBERS',
-        id,
-        tiles,
-        expectedOrder,
-        stepIndex: 0,
-        descending,
-      })
-    }
-  }, [])
+  const generateChallenge = useCallback(
+    (lv: number, previousKind?: 'ARROWS' | 'NUMBERS') => {
+      challengeCounterRef.current += 1
+      const id = challengeCounterRef.current
+      const effectiveLevel = isDuel ? DUEL_LEVEL : lv
+      setChallenge(generateTimeAttackChallenge(effectiveLevel, id, rngRef.current, previousKind))
+    },
+    [isDuel],
+  )
 
   useEffect(() => {
     generateChallenge(initialAdaptiveLevel)
@@ -170,56 +123,95 @@ export default function TimeAttack({
     return () => clearInterval(interval)
   }, [onFinish])
 
-  const showFloatingNotice = (text: string, positive: boolean) => {
+  const showFloatingNotice = useCallback((text: string, positive: boolean) => {
     setBonusBanner({ text, positive, id: Date.now() + Math.random() })
-  }
+  }, [])
 
   const completeSequence = useCallback(
     (seqLen: number, prevKind: 'ARROWS' | 'NUMBERS') => {
       const nextStreak = streak + 1
       const nextCombo = Math.min(5, 1 + Math.floor(nextStreak / 2))
       const nextCleared = sequencesCleared + 1
+      sequencesRef.current = nextCleared
 
       let nextLv = adaptiveLevel
-      if (nextStreak % 3 === 0) {
+      if (!isDuel && nextStreak % 3 === 0) {
         nextLv = Math.min(20, adaptiveLevel + 1)
+        levelRef.current = nextLv
         setAdaptiveLevel(nextLv)
       }
 
       const pointsEarned = (40 + seqLen * 12 + adaptiveLevel * 6) * nextCombo
       const bonusSec = Math.max(0.8, Math.min(2.2, 2.0 - adaptiveLevel * 0.05))
 
-      setScore((s) => s + pointsEarned)
+      scoreRef.current += pointsEarned
+      setScore(scoreRef.current)
       setStreak(nextStreak)
       setCombo(nextCombo)
       setSequencesCleared(nextCleared)
-      setTimeLeftMs((t) => Math.min(45000, t + bonusSec * 1000))
+      if (!isDuel) setTimeLeftMs((t) => Math.min(45000, t + bonusSec * 1000))
 
-      showFloatingNotice(`+${bonusSec.toFixed(1)}s · ${nextCombo}x`, true)
+      showFloatingNotice(
+        isDuel
+          ? `+${pointsEarned} pts · ${nextCombo}x`
+          : `+${bonusSec.toFixed(1)}s · ${nextCombo}x`,
+        true,
+      )
       onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: nextCleared,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
       generateChallenge(nextLv, prevKind)
     },
-    [streak, sequencesCleared, adaptiveLevel, onLiveProgress, generateChallenge],
+    [
+      streak,
+      sequencesCleared,
+      adaptiveLevel,
+      isDuel,
+      onLiveProgress,
+      onDuelProgress,
+      showFloatingNotice,
+      generateChallenge,
+    ],
   )
 
   const registerMistake = useCallback(() => {
     audio.playWrong()
-    setMistakes((m) => m + 1)
+    mistakesRef.current += 1
+    setMistakes(mistakesRef.current)
     setStreak(0)
     setCombo(1)
-    setAdaptiveLevel((lv) => Math.max(1, lv - 1))
-    setTimeLeftMs((t) => Math.max(0, t - 1000))
-    showFloatingNotice('-1.0s', false)
-  }, [])
+    if (!isDuel) {
+      setAdaptiveLevel((lv) => {
+        const nextLv = Math.max(1, lv - 1)
+        levelRef.current = nextLv
+        return nextLv
+      })
+      setTimeLeftMs((t) => Math.max(0, t - 1000))
+    }
+    showFloatingNotice(isDuel ? 'Erro' : '-1.0s', false)
+    if (isDuel) {
+      onDuelProgress?.({
+        solved: sequencesRef.current,
+        mistakes: mistakesRef.current,
+        score: scoreRef.current,
+      })
+    }
+  }, [isDuel, onDuelProgress, showFloatingNotice])
 
   const handleDirectionInput = useCallback(
-    (dir: Direction) => {
+    (dir: TimeAttackDirection) => {
       if (!challenge || challenge.kind !== 'ARROWS' || finishedRef.current) return
 
       const expected = challenge.sequence[challenge.stepIndex]
       if (dir === expected) {
         audio.playCorrect()
-        setHits((h) => h + 1)
+        hitsRef.current += 1
+        setHits(hitsRef.current)
         const nextStep = challenge.stepIndex + 1
         if (nextStep >= challenge.sequence.length) {
           completeSequence(challenge.sequence.length, 'ARROWS')
@@ -240,7 +232,8 @@ export default function TimeAttack({
       const expected = challenge.expectedOrder[challenge.stepIndex]
       if (num === expected) {
         audio.playCorrect()
-        setHits((h) => h + 1)
+        hitsRef.current += 1
+        setHits(hitsRef.current)
         const nextStep = challenge.stepIndex + 1
         if (nextStep >= challenge.expectedOrder.length) {
           completeSequence(challenge.expectedOrder.length, 'NUMBERS')
@@ -276,7 +269,7 @@ export default function TimeAttack({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [challenge, handleDirectionInput])
 
-  const renderDirIcon = (dir: Direction, size = 24) => {
+  const renderDirIcon = (dir: TimeAttackDirection, size = 24) => {
     if (dir === 'UP') return <IconMap.ArrowUp size={size} />
     if (dir === 'RIGHT') return <IconMap.ArrowRight size={size} />
     if (dir === 'DOWN') return <IconMap.ArrowDown size={size} />
@@ -290,22 +283,30 @@ export default function TimeAttack({
     <div className="flex flex-col items-center max-w-md mx-auto w-full">
       {/* Top HUD */}
       <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
-        <div
-          className={`px-3 py-1.5 sm:px-4 sm:py-2 border-[3px] sm:border-4 border-black rounded-xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] transition-colors ${
-            isUrgent ? 'bg-brand-red text-white' : 'bg-black text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <IconMap.Timer size={16} className={isUrgent ? 'text-white' : 'text-brand-gold'} />
-            <span className="font-black text-xl sm:text-2xl italic tabular-nums">
-              {secondsDisplay}s
-            </span>
+        <div className="flex flex-col gap-1">
+          <div
+            className={`px-3 py-1.5 sm:px-4 sm:py-2 border-[3px] sm:border-4 border-black rounded-xl shadow-[3px_3px_0_0_#000] sm:shadow-[4px_4px_0_0_#000] transition-colors ${
+              isUrgent ? 'bg-brand-red text-white' : 'bg-black text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <IconMap.Timer size={16} className={isUrgent ? 'text-white' : 'text-brand-gold'} />
+              <span className="font-black text-xl sm:text-2xl italic tabular-nums">
+                {secondsDisplay}s
+              </span>
+            </div>
           </div>
+          {isDuel && (
+            <div className="text-[9px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+              <IconMap.Zap size={10} />
+              Duelo 1v1
+            </div>
+          )}
         </div>
 
         <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
-            Combo · Adapt.
+            {isDuel ? 'Duelo · Combo' : 'Combo · Adapt.'}
           </span>
           <span className="font-black text-xs sm:text-base tabular-nums">
             {combo}x · Nv. {adaptiveLevel}

@@ -31,7 +31,7 @@ export default function DuelLobby({
         <span className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-gray-600 block mb-2.5">
           Jogo do duelo
         </span>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           {DUEL_GAMES.map((game) => {
             const Icon = IconMap[game.icon]
             const selected = selectedGameId === game.id

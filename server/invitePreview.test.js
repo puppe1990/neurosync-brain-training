@@ -80,6 +80,70 @@ test('buildInviteMeta and OG use grid-memory copy', () => {
   assert.match(svg, /Duelo 1v1 em tempo real de Memória Visual\./)
 })
 
+test('buildInviteMeta and OG use shape-stack copy', () => {
+  const room = makeRoom({ gameId: 'shape-stack' })
+  const meta = buildInviteMeta(room, 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Rotação Mental (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Rotação Mental/)
+  const finished = buildInviteMeta({ ...room, status: 'finished' }, 'https://neurosync.example')
+  assert.equal(finished.title, 'Duelo de Rotação Mental no NeuroSync · ABC234')
+  const svg = buildDuelOgSvg(room, { iconHref: 'data:image/png;base64,AAAA' })
+  assert.match(svg, /ROTAÇÃO MENTAL/)
+  assert.match(svg, /Mesma sequência de grades/)
+  assert.match(svg, /Duelo 1v1 em tempo real de Rotação Mental\./)
+})
+
+test('buildInviteMeta and OG use pattern-pursuit copy', () => {
+  const room = makeRoom({ gameId: 'pattern-pursuit' })
+  const meta = buildInviteMeta(room, 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Pattern Pursuit (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Pattern Pursuit/)
+  const finished = buildInviteMeta({ ...room, status: 'finished' }, 'https://neurosync.example')
+  assert.equal(finished.title, 'Duelo de Pattern Pursuit no NeuroSync · ABC234')
+  const svg = buildDuelOgSvg(room, { iconHref: 'data:image/png;base64,AAAA' })
+  assert.match(svg, /PATTERN PURSUIT/)
+  assert.match(svg, /Mesma sequência de grades/)
+  assert.match(svg, /Duelo 1v1 em tempo real de Pattern Pursuit\./)
+})
+
+test('buildInviteMeta and OG use neural-react copy', () => {
+  const room = makeRoom({ gameId: 'neural-react' })
+  const meta = buildInviteMeta(room, 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Neural React (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Neural React/)
+  const finished = buildInviteMeta({ ...room, status: 'finished' }, 'https://neurosync.example')
+  assert.equal(finished.title, 'Duelo de Neural React no NeuroSync · ABC234')
+  const svg = buildDuelOgSvg(room, { iconHref: 'data:image/png;base64,AAAA' })
+  assert.match(svg, /NEURAL REACT/)
+  assert.match(svg, /Mesma sequência de estímulos/)
+  assert.match(svg, /Duelo 1v1 em tempo real de Neural React\./)
+})
+
+test('buildInviteMeta and OG use time-attack copy', () => {
+  const room = makeRoom({ gameId: 'time-attack' })
+  const meta = buildInviteMeta(room, 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Time Attack (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Time Attack/)
+  const finished = buildInviteMeta({ ...room, status: 'finished' }, 'https://neurosync.example')
+  assert.equal(finished.title, 'Duelo de Time Attack no NeuroSync · ABC234')
+  const svg = buildDuelOgSvg(room, { iconHref: 'data:image/png;base64,AAAA' })
+  assert.match(svg, /TIME ATTACK/)
+  assert.match(svg, /Mesma sequência de desafios/)
+  assert.match(svg, /Duelo 1v1 em tempo real de Time Attack\./)
+})
+
 test('renderInviteHtml replaces title, Open Graph and Twitter tags with the invite preview', () => {
   const html = renderInviteHtml(template, makeRoom(), 'https://neurosync.example')
   assert.match(html, /<title>Lia Vega te desafiou no NeuroSync<\/title>/)

@@ -102,6 +102,74 @@ test('DuelView picks Memória Visual in the lobby and creates a grid-memory room
   assert.ok(screen.getAllByText(/Memória Visual/).length >= 1)
 })
 
+test('DuelView picks Rotação Mental in the lobby and creates a shape-stack room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'shape-stack' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: /Rotação Mental/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'shape-stack' })
+  assert.ok(screen.getAllByText(/Rotação Mental/).length >= 1)
+})
+
+test('DuelView picks Pattern Pursuit in the lobby and creates a pattern-pursuit room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'pattern-pursuit' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: /Pattern Pursuit/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'pattern-pursuit' })
+  assert.ok(screen.getAllByText(/Pattern Pursuit/).length >= 1)
+})
+
+test('DuelView picks Neural React in the lobby and creates a neural-react room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'neural-react' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: /Neural React/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'neural-react' })
+  assert.ok(screen.getAllByText(/Neural React/).length >= 1)
+})
+
+test('DuelView picks Time Attack in the lobby and creates a time-attack room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'time-attack' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: /Time Attack/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'time-attack' })
+  assert.ok(screen.getAllByText(/Time Attack/).length >= 1)
+})
+
 test('DuelView joins a room by code and shows both players with Iniciar duelo', async () => {
   writeIdentity({ id: 'p_me', token: 'ns_tok' })
   const ready = makeRoom({

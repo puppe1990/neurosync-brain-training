@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { IconMap } from '../icons'
 import { Difficulty } from '../types'
 import { audio } from '../lib/audio'
+import { createSeededRandom, DUEL_LEVEL, type RandomSource } from '../lib/mathQuestions'
+import { generatePatternGrid, patternGridSize } from '../lib/patternPursuitGrid'
 
 interface PatternPursuitProps {
   difficulty: Difficulty
@@ -19,78 +21,63 @@ interface PatternPursuitProps {
     timeSpent: number,
     finalAdaptiveLevel?: number,
   ) => void
+  duelSeed?: number
+  onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }
-
-const POSSIBLE_ICONS = [
-  'Brain',
-  'Calculator',
-  'Grid3X3',
-  'Palette',
-  'RotateCw',
-  'Timer',
-  'Target',
-  'Zap',
-  'Search',
-  'History',
-  'Trophy',
-  'Settings',
-  'X',
-  'Check',
-]
 
 export default function PatternPursuit({
   difficulty,
   initialAdaptiveLevel = 3,
   onLiveProgress,
   onFinish,
+  duelSeed,
+  onDuelProgress,
 }: PatternPursuitProps) {
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
+  const isDuel = typeof duelSeed === 'number'
+  const [adaptiveLevel, setAdaptiveLevel] = useState(() =>
+    isDuel ? DUEL_LEVEL : initialAdaptiveLevel,
+  )
   const [score, setScore] = useState(0)
   const [hits, setHits] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [streak, setStreak] = useState(0)
-  const [timeLeft, setTimeLeft] = useState(
-    difficulty === 'EASY' ? 55 : difficulty === 'HARD' ? 30 : difficulty === 'CHAMPION' ? 25 : 40,
+  const [timeLeft, setTimeLeft] = useState(() =>
+    isDuel
+      ? 60
+      : difficulty === 'EASY'
+        ? 55
+        : difficulty === 'HARD'
+          ? 30
+          : difficulty === 'CHAMPION'
+            ? 25
+            : 40,
   )
   const [grid, setGrid] = useState<{ icon: string; isTarget: boolean }[]>([])
   const [roundKey, setRoundKey] = useState(0)
   const [startTime] = useState(Date.now())
   const finishedRef = useRef(false)
+  const hitsRef = useRef(0)
+  const mistakesRef = useRef(0)
+  const scoreRef = useRef(0)
+  const rngRef = useRef<RandomSource>(
+    typeof duelSeed === 'number' ? createSeededRandom(duelSeed) : Math.random,
+  )
 
-  const gridSize = useMemo(() => {
-    if (adaptiveLevel <= 3) return 3
-    if (adaptiveLevel <= 8) return 4
-    if (adaptiveLevel <= 14) return 5
-    return 6
-  }, [adaptiveLevel])
+  const gridSize = patternGridSize(adaptiveLevel)
 
   const generateGrid = useCallback(
-    (sizeOverride?: number) => {
-      const size = sizeOverride ?? gridSize
-      const totalCells = size * size
-      const icons = [...POSSIBLE_ICONS]
-      const mainIconIdx = Math.floor(Math.random() * icons.length)
-      const mainIcon = icons[mainIconIdx]
-      icons.splice(mainIconIdx, 1)
-      const targetIcon = icons[Math.floor(Math.random() * icons.length)]
-
-      const targetPos = Math.floor(Math.random() * totalCells)
-      const newGrid = Array(totalCells)
-        .fill(null)
-        .map((_, i) => ({
-          icon: i === targetPos ? targetIcon : mainIcon,
-          isTarget: i === targetPos,
-        }))
-
-      setGrid(newGrid)
+    (levelOverride?: number) => {
+      const level = isDuel ? DUEL_LEVEL : (levelOverride ?? adaptiveLevel)
+      const round = generatePatternGrid(level, rngRef.current)
+      setGrid(round.cells)
       setRoundKey((k) => k + 1)
     },
-    [gridSize],
+    [adaptiveLevel, isDuel],
   )
 
   useEffect(() => {
-    generateGrid(gridSize)
-  }, [generateGrid, gridSize])
+    generateGrid(adaptiveLevel)
+  }, [generateGrid, adaptiveLevel])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -122,41 +109,71 @@ export default function PatternPursuit({
     if (grid[index].isTarget) {
       audio.playCorrect()
       const nextStreak = streak + 1
+      hitsRef.current += 1
+      scoreRef.current += 15 + adaptiveLevel * 5
       setStreak(nextStreak)
-      setHits((h) => h + 1)
-      setScore((s) => s + 15 + adaptiveLevel * 5)
+      setHits(hitsRef.current)
+      setScore(scoreRef.current)
 
       let nextLv = adaptiveLevel
-      if (nextStreak % 3 === 0) {
+      if (!isDuel && nextStreak % 3 === 0) {
         nextLv = Math.min(20, adaptiveLevel + 1)
         setAdaptiveLevel(nextLv)
       }
 
       onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
-      const nextSize = nextLv <= 3 ? 3 : nextLv <= 8 ? 4 : nextLv <= 14 ? 5 : 6
-      generateGrid(nextSize)
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: hitsRef.current,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
+      generateGrid(nextLv)
     } else {
       audio.playWrong()
       setStreak(0)
-      setMistakes((m) => m + 1)
-      setScore((s) => Math.max(0, s - 10))
-      setAdaptiveLevel((lv) => Math.max(1, lv - 1))
+      mistakesRef.current += 1
+      setMistakes(mistakesRef.current)
+      scoreRef.current = Math.max(0, scoreRef.current - 10)
+      setScore(scoreRef.current)
+      let nextLv = adaptiveLevel
+      if (!isDuel) {
+        nextLv = Math.max(1, adaptiveLevel - 1)
+        setAdaptiveLevel(nextLv)
+      }
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: hitsRef.current,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
+      if (!isDuel) generateGrid(nextLv)
     }
   }
 
   return (
     <div className="flex flex-col items-center max-w-md mx-auto w-full">
       <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
-        <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
-          <div className="flex items-center gap-2">
-            <IconMap.Timer size={14} className="text-brand-gold" />
-            <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+        <div className="flex flex-col gap-1">
+          <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
+            <div className="flex items-center gap-2">
+              <IconMap.Timer size={14} className="text-brand-gold" />
+              <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+            </div>
           </div>
+          {isDuel && (
+            <div className="text-[9px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+              <IconMap.Zap size={10} />
+              Duelo 1v1
+            </div>
+          )}
         </div>
 
         <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
-            Adaptativo
+            {isDuel ? 'Duelo' : 'Adaptativo'}
           </span>
           <span className="font-black text-xs sm:text-base tabular-nums">
             Nv. {adaptiveLevel} · {gridSize}×{gridSize}

@@ -25,6 +25,34 @@ export const DUEL_GAMES = {
     description: 'Duelo 1v1 em tempo real de Memória Visual.',
     ruleLine: 'Mesma sequência de padrões para os dois · 60 segundos · PBS decide.',
   },
+  'shape-stack': {
+    id: 'shape-stack',
+    name: 'Rotação Mental',
+    sequenceLabel: 'grades',
+    description: 'Duelo 1v1 em tempo real de Rotação Mental.',
+    ruleLine: 'Mesma sequência de grades para os dois · 60 segundos · PBS decide.',
+  },
+  'pattern-pursuit': {
+    id: 'pattern-pursuit',
+    name: 'Pattern Pursuit',
+    sequenceLabel: 'grades',
+    description: 'Duelo 1v1 em tempo real de Pattern Pursuit.',
+    ruleLine: 'Mesma sequência de grades para os dois · 60 segundos · PBS decide.',
+  },
+  'neural-react': {
+    id: 'neural-react',
+    name: 'Neural React',
+    sequenceLabel: 'estímulos',
+    description: 'Duelo 1v1 em tempo real de Neural React.',
+    ruleLine: 'Mesma sequência de estímulos para os dois · 60 segundos · PBS decide.',
+  },
+  'time-attack': {
+    id: 'time-attack',
+    name: 'Time Attack',
+    sequenceLabel: 'desafios',
+    description: 'Duelo 1v1 em tempo real de Time Attack.',
+    ruleLine: 'Mesma sequência de desafios para os dois · 60 segundos · PBS decide.',
+  },
 }
 
 export const DUEL_GAME_IDS = Object.keys(DUEL_GAMES)
