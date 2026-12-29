@@ -99,9 +99,15 @@ async function requestRoom(
   return body.room
 }
 
-export async function createDuel(profile: UserProfile, deps: SyncDeps = {}): Promise<DuelRoom> {
-  const fetchImpl = deps.fetchImpl ?? fetch
-  const identity = await ensurePlayerIdentity(profile, deps)
+export type CreateDuelDeps = SyncDeps & { gameId?: string }
+
+export async function createDuel(
+  profile: UserProfile,
+  deps: CreateDuelDeps = {},
+): Promise<DuelRoom> {
+  const { gameId = DUEL_GAME_ID, ...syncDeps } = deps
+  const fetchImpl = syncDeps.fetchImpl ?? fetch
+  const identity = await ensurePlayerIdentity(profile, syncDeps)
   return requestRoom(
     '/duels',
     {
@@ -111,7 +117,7 @@ export async function createDuel(profile: UserProfile, deps: SyncDeps = {}): Pro
         accept: 'application/json',
         authorization: `Bearer ${identity.token}`,
       },
-      body: JSON.stringify({ gameId: DUEL_GAME_ID }),
+      body: JSON.stringify({ gameId }),
     },
     fetchImpl,
   )

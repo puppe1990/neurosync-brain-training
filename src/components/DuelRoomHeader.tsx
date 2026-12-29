@@ -7,6 +7,7 @@ import { IconMap } from '../icons'
 
 interface DuelRoomHeaderProps {
   code: string
+  gameName: string
   shareLink: string
   copied: boolean
   onCopyInvite: () => void
@@ -16,6 +17,7 @@ interface DuelRoomHeaderProps {
 
 export default function DuelRoomHeader({
   code,
+  gameName,
   shareLink,
   copied,
   onCopyInvite,
@@ -32,6 +34,9 @@ export default function DuelRoomHeader({
           <p className="text-3xl sm:text-4xl font-black tracking-[0.2em] sm:tracking-[0.22em] tabular-nums">
             {code}
           </p>
+          <span className="inline-block mt-1.5 text-[10px] font-black uppercase tracking-wide bg-brand-yellow border-2 border-black rounded-lg px-2 py-0.5">
+            {gameName} · 60s
+          </span>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           <button

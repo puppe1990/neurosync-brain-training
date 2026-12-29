@@ -35,7 +35,7 @@ test('DuelView lobby creates a room, shows code/link and waits for the guest', a
   let exited = false
 
   render(<DuelView stats={makeStats()} onExit={() => (exited = true)} renderGame={DuelGameStub} />)
-  assert.ok(screen.getByText('Duelo de Cálculo Rápido'))
+  assert.ok(screen.getByRole('heading', { name: 'Duelo 1v1' }))
   assert.ok(screen.getByRole('button', { name: 'Criar sala' }))
 
   fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
@@ -54,6 +54,35 @@ test('DuelView lobby creates a room, shows code/link and waits for the guest', a
 
   fireEvent.click(screen.getByRole('button', { name: /Voltar ao menu/ }))
   assert.equal(exited, true)
+})
+
+test('DuelView picks Conflito de Cores in the lobby and creates a stroop room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const shareCalls: Array<{ title?: string; text?: string; url?: string }> = []
+  Object.defineProperty(navigator, 'share', {
+    configurable: true,
+    value: async (data: { title?: string; text?: string; url?: string }) => {
+      shareCalls.push(data)
+    },
+  })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'stroop-test' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  assert.ok(screen.getByRole('button', { name: /Cálculo Rápido/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Conflito de Cores/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'stroop-test' })
+  assert.ok(screen.getAllByText(/Conflito de Cores/).length >= 1)
+
+  fireEvent.click(screen.getByRole('button', { name: /Compartilhar convite/ }))
+  await waitFor(() => assert.equal(shareCalls.length, 1))
+  assert.match(shareCalls[0].text ?? '', /Conflito de Cores/)
 })
 
 test('DuelView joins a room by code and shows both players with Iniciar duelo', async () => {

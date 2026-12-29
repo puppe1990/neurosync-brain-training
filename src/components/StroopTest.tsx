@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from 'motion/react'
 import { IconMap } from '../icons'
 import { Difficulty } from '../types'
 import { audio } from '../lib/audio'
+import { createSeededRandom, DUEL_LEVEL, type RandomSource } from '../lib/mathQuestions'
+import { generateStroopChallenge, STROOP_COLORS, type StroopColor } from '../lib/stroopChallenge'
 
 interface StroopTestProps {
   difficulty: Difficulty
@@ -19,80 +21,63 @@ interface StroopTestProps {
     timeSpent: number,
     finalAdaptiveLevel?: number,
   ) => void
+  duelSeed?: number
+  onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }
-
-const COLORS = [
-  { name: 'VERMELHO', hex: '#ef4444', id: 'red' },
-  { name: 'AZUL', hex: '#2563eb', id: 'blue' },
-  { name: 'VERDE', hex: '#16a34a', id: 'green' },
-  { name: 'AMARELO', hex: '#eab308', id: 'yellow' },
-  { name: 'LARANJA', hex: '#f97316', id: 'orange' },
-  { name: 'ROXO', hex: '#9333ea', id: 'purple' },
-]
 
 export default function StroopTest({
   difficulty,
   initialAdaptiveLevel = 3,
   onLiveProgress,
   onFinish,
+  duelSeed,
+  onDuelProgress,
 }: StroopTestProps) {
-  const [adaptiveLevel, setAdaptiveLevel] = useState(initialAdaptiveLevel)
+  const isDuel = typeof duelSeed === 'number'
+  const [adaptiveLevel, setAdaptiveLevel] = useState(() =>
+    isDuel ? DUEL_LEVEL : initialAdaptiveLevel,
+  )
   const [currentChallenge, setCurrentChallenge] = useState<{
     text: string
     colorHex: string
     correctId: string
     id: number
   } | null>(null)
-  const [buttonOrder, setButtonOrder] = useState(COLORS.slice(0, 5))
+  const [buttonOrder, setButtonOrder] = useState<StroopColor[]>(() => STROOP_COLORS.slice(0, 5))
   const [score, setScore] = useState(0)
   const [hits, setHits] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [streak, setStreak] = useState(0)
-  const [timeLeft, setTimeLeft] = useState(
-    difficulty === 'EASY' ? 45 : difficulty === 'HARD' ? 30 : difficulty === 'CHAMPION' ? 25 : 35,
+  const [timeLeft, setTimeLeft] = useState(() =>
+    isDuel
+      ? 60
+      : difficulty === 'EASY'
+        ? 45
+        : difficulty === 'HARD'
+          ? 30
+          : difficulty === 'CHAMPION'
+            ? 25
+            : 35,
   )
   const [startTime] = useState(Date.now())
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)
   const finishedRef = useRef(false)
   const challengeCounter = useRef(0)
+  const hitsRef = useRef(0)
+  const mistakesRef = useRef(0)
+  const scoreRef = useRef(0)
+  const rngRef = useRef<RandomSource>(isDuel ? createSeededRandom(duelSeed) : Math.random)
 
   const generateChallenge = useCallback(
     (levelOverride?: number) => {
-      const lv = levelOverride ?? adaptiveLevel
-      const activePool = lv >= 6 ? COLORS : COLORS.slice(0, 5)
-      const congruentChance = Math.max(0.05, 0.45 - lv * 0.03)
-
-      let textIdx: number
-      let colorIdx: number
-
-      if (Math.random() < congruentChance) {
-        textIdx = colorIdx = Math.floor(Math.random() * activePool.length)
-      } else {
-        textIdx = Math.floor(Math.random() * activePool.length)
-        colorIdx = Math.floor(Math.random() * activePool.length)
-        if (textIdx === colorIdx) {
-          colorIdx = (colorIdx + 1) % activePool.length
-        }
-      }
-
-      // Shuffle button order at higher adaptive levels (Lv >= 9) to prevent muscle memory
-      if (lv >= 9) {
-        const shuffled = [...activePool].sort(() => Math.random() - 0.5)
-        setButtonOrder(shuffled)
-      } else {
-        setButtonOrder(activePool)
-      }
-
+      const level = isDuel ? DUEL_LEVEL : (levelOverride ?? adaptiveLevel)
       challengeCounter.current += 1
-      setCurrentChallenge({
-        text: activePool[textIdx].name,
-        colorHex: activePool[colorIdx].hex,
-        correctId: activePool[colorIdx].id,
-        id: challengeCounter.current,
-      })
+      const generated = generateStroopChallenge(level, rngRef.current, challengeCounter.current)
+      setButtonOrder(generated.buttonOrder)
+      setCurrentChallenge(generated.challenge)
       setFeedback(null)
     },
-    [adaptiveLevel],
+    [adaptiveLevel, isDuel],
   )
 
   useEffect(() => {
@@ -125,45 +110,75 @@ export default function StroopTest({
     if (selectedId === currentChallenge.correctId) {
       audio.playCorrect()
       const nextStreak = streak + 1
+      hitsRef.current += 1
+      scoreRef.current += 10 + adaptiveLevel
       setStreak(nextStreak)
-      setHits((h) => h + 1)
-      setScore((s) => s + 10 + adaptiveLevel)
+      setHits(hitsRef.current)
+      setScore(scoreRef.current)
       setFeedback('correct')
 
       let nextLv = adaptiveLevel
-      if (nextStreak % 4 === 0) {
+      if (!isDuel && nextStreak % 4 === 0) {
         nextLv = Math.min(20, adaptiveLevel + 1)
         setAdaptiveLevel(nextLv)
       }
 
       onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: hitsRef.current,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
       setTimeout(() => generateChallenge(nextLv), 130)
     } else {
       audio.playWrong()
       setStreak(0)
-      setMistakes((m) => m + 1)
+      mistakesRef.current += 1
+      setMistakes(mistakesRef.current)
       setFeedback('wrong')
-      const nextLv = Math.max(1, adaptiveLevel - 1)
-      setAdaptiveLevel(nextLv)
+      let nextLv = adaptiveLevel
+      if (!isDuel) {
+        nextLv = Math.max(1, adaptiveLevel - 1)
+        setAdaptiveLevel(nextLv)
+      }
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: hitsRef.current,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
       setTimeout(() => generateChallenge(nextLv), 700)
     }
   }
 
-  const correctColorName = COLORS.find((c) => c.id === currentChallenge?.correctId)?.name
+  const correctColorName = STROOP_COLORS.find(
+    (color) => color.id === currentChallenge?.correctId,
+  )?.name
 
   return (
     <div className="flex flex-col items-center max-w-sm mx-auto w-full">
       <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
-        <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
-          <div className="flex items-center gap-2">
-            <IconMap.Timer size={14} className="text-brand-gold" />
-            <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+        <div className="flex flex-col gap-1">
+          <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
+            <div className="flex items-center gap-2">
+              <IconMap.Timer size={14} className="text-brand-gold" />
+              <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+            </div>
           </div>
+          {isDuel && (
+            <div className="text-[9px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+              <IconMap.Zap size={10} />
+              Duelo 1v1
+            </div>
+          )}
         </div>
 
         <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
-            Adaptativo
+            {isDuel ? 'Duelo' : 'Adaptativo'}
           </span>
           <span className="font-black text-sm sm:text-base tabular-nums">Nv. {adaptiveLevel}</span>
         </div>

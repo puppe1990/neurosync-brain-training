@@ -116,6 +116,14 @@ test('createDuel registers the device first and posts the duel with bearer auth'
   assert.deepEqual(JSON.parse(String(calls[1].init?.body)), { gameId: 'math-rush' })
 })
 
+test('createDuel sends the selected gameId', async () => {
+  const storage = makeStorage()
+  writeIdentity({ id: 'p_old', token: 'ns_old' }, storage)
+  const { calls, fetchImpl } = mockFetch(() => jsonResponse({ room: makeRoom() }, 201))
+  await createDuel(profile, { storage, fetchImpl, gameId: 'stroop-test' })
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'stroop-test' })
+})
+
 test('createDuel reuses an existing identity without registering again', async () => {
   const storage = makeStorage()
   writeIdentity({ id: 'p_old', token: 'ns_old' }, storage)

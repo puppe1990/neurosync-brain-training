@@ -10,6 +10,7 @@ import { UserStats } from '../types'
 import { DUEL_FIXED_LEVEL } from '../lib/duelApi'
 import { useDuelSession } from '../hooks/useDuelSession'
 import MathRush from './MathRush'
+import StroopTest from './StroopTest'
 import DuelLobby from './DuelLobby'
 import DuelPlayingPanel, { type DuelGameProps } from './DuelPlayingPanel'
 import DuelRoomPanel from './DuelRoomPanel'
@@ -24,7 +25,18 @@ interface DuelViewProps {
   renderGame?: (props: DuelGameProps) => ReactNode
 }
 
-function renderDefaultDuelGame({ duelSeed, onFinish, onDuelProgress }: DuelGameProps) {
+function renderDefaultDuelGame({ gameId, duelSeed, onFinish, onDuelProgress }: DuelGameProps) {
+  if (gameId === 'stroop-test') {
+    return (
+      <StroopTest
+        difficulty="NORMAL"
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
   return (
     <MathRush
       difficulty="NORMAL"
@@ -57,10 +69,10 @@ export default function DuelView({
             Multiplayer · 1v1 em tempo real
           </span>
           <h2 className="text-xl sm:text-3xl font-black uppercase tracking-tight leading-tight">
-            Duelo de Cálculo Rápido
+            Duelo 1v1
           </h2>
           <p className="text-[11px] sm:text-xs font-bold text-gray-600 mt-1">
-            Os dois jogam ao mesmo tempo, na mesma sequência de contas, por 60s.
+            Escolha o jogo, chame um amigo e disputem na mesma sequência por 60s.
           </p>
         </div>
         <button
@@ -86,6 +98,8 @@ export default function DuelView({
         <DuelLobby
           busy={session.busy}
           joinCode={session.joinCode}
+          selectedGameId={session.createGameId}
+          onSelectGameId={session.setCreateGameId}
           onJoinCodeChange={session.setJoinCode}
           onCreate={() => void session.handleCreate()}
           onJoin={() => void session.handleJoin()}
@@ -107,7 +121,7 @@ export default function DuelView({
           onRefresh={() => void session.refreshRoom()}
           onStart={() => void session.handleStart()}
           onResubmit={(input) => void session.submitResult(input)}
-          onRematch={() => void session.handleCreate()}
+          onRematch={() => void session.handleCreate(session.room?.gameId)}
           onBackToLobby={session.backToLobby}
         />
       )}

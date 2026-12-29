@@ -1,6 +1,7 @@
 import test, { afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import DuelGameStub from './DuelGameStub'
+import { computeSessionPbs } from '../lib/pbs'
 import {
   act,
   finishedHostResult,
@@ -108,6 +109,53 @@ test('DuelView starts playing, submits the result and celebrates a win', async (
   })
   const headers = resultCall.init?.headers as Record<string, string>
   assert.equal(headers.authorization, 'Bearer ns_tok')
+})
+
+test('DuelView plays a stroop room and computes session PBS for that game', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const ready = { ...readyRoom(), gameId: 'stroop-test' }
+  const finished = {
+    ...ready,
+    status: 'finished' as const,
+    host: { ...ready.host, finished: true, result: finishedHostResult },
+    guest: {
+      ...ready.guest!,
+      finished: true,
+      result: {
+        score: 1200,
+        accuracy: 0.8,
+        sessionPbs: 400,
+        timeSpentMs: 60000,
+        finishedAt: '2026-12-28T22:01:03.000Z',
+      },
+    },
+    winnerPlayerId: 'p_me',
+  }
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels') return jsonResponse({ room: ready }, 201)
+    if (url === '/api/v1/duels/ABC234/start') return jsonResponse({ room: startingNowRoom(ready) })
+    if (url === '/api/v1/duels/ABC234/result') return jsonResponse({ room: finished })
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Iniciar duelo' })))
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar duelo' }))
+
+  await waitFor(() => assert.ok(screen.getByTestId('duel-game')))
+  assert.equal(screen.getByTestId('duel-game').getAttribute('data-game-id'), 'stroop-test')
+  fireEvent.click(screen.getByRole('button', { name: 'Finalizar duelo' }))
+
+  await waitFor(() => assert.ok(screen.getByText('Você venceu!')))
+  const resultCall = calls.find((call) => call.url === '/api/v1/duels/ABC234/result')
+  assert.ok(resultCall)
+  assert.deepEqual(JSON.parse(String(resultCall.init?.body)), {
+    score: 1500,
+    accuracy: 0.9,
+    sessionPbs: computeSessionPbs('stroop-test', 1500, 0.9, 6, 'NORMAL'),
+    timeSpentMs: 60000,
+  })
 })
 
 test('DuelView sends live progress and receives opponent progress and finish via SSE', async () => {

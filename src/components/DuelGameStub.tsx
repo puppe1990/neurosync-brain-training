@@ -1,14 +1,16 @@
 export default function DuelGameStub({
+  gameId,
   duelSeed,
   onFinish,
   onDuelProgress,
 }: {
+  gameId?: string
   duelSeed: number
   onFinish: (score: number, accuracy: number, timeSpent: number) => void
   onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }) {
   return (
-    <div data-testid="duel-game" data-seed={String(duelSeed)}>
+    <div data-testid="duel-game" data-seed={String(duelSeed)} data-game-id={gameId}>
       <button type="button" onClick={() => onFinish(1500, 0.9, 60000)}>
         Finalizar duelo
       </button>

@@ -4,6 +4,7 @@
  */
 
 import { IconMap } from '../icons'
+import { findDuelGame } from '../lib/duelGames'
 import type { DuelPlayer, DuelResultInput, DuelRoom } from '../lib/duelApi'
 import { PlayerSlot } from './DuelPlayerCards'
 import DuelRoomHeader from './DuelRoomHeader'
@@ -40,6 +41,7 @@ function FinishedRoom({
   onBackToLobby,
 }: Pick<DuelRoomPanelProps, 'room' | 'myPlayerId' | 'busy' | 'onRematch' | 'onBackToLobby'>) {
   const iWon = room.winnerPlayerId === myPlayerId
+  const game = findDuelGame(room.gameId)
   return (
     <div className="text-center">
       <h3
@@ -50,7 +52,7 @@ function FinishedRoom({
         {finishedHeadline(room, myPlayerId)}
       </h3>
       <p className="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider sm:tracking-widest mt-1 mb-4 sm:mb-5">
-        Sala {room.code} · Cálculo Rápido · 60s
+        Sala {room.code} · {game.name} · 60s
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-5">
         <PlayerSlot
@@ -131,6 +133,7 @@ export default function DuelRoomPanel({
         <>
           <DuelRoomHeader
             code={room.code}
+            gameName={findDuelGame(room.gameId).name}
             shareLink={shareLink}
             copied={copied}
             onCopyInvite={onCopyInvite}

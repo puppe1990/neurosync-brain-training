@@ -1,6 +1,7 @@
 import { Resvg } from '@resvg/resvg-js'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { resolveDuelGame } from './duelGames.js'
 
 const ACTIVE_DUEL_STATUSES = ['waiting', 'ready', 'starting', 'playing']
 const FONT_FILES = [
@@ -48,16 +49,17 @@ function normalizeOrigin(origin) {
 export function buildInviteMeta(room, origin) {
   const base = normalizeOrigin(origin)
   const active = isActiveDuel(room)
+  const game = resolveDuelGame(room.gameId)
   const hostName = String(room.host?.name ?? 'Alguém')
   const title = active
     ? `${hostName} te desafiou no NeuroSync`
-    : `Duelo de Cálculo Rápido no NeuroSync · ${room.code}`
+    : `Duelo de ${game.name} no NeuroSync · ${room.code}`
   const description = active
-    ? `Duelo 1v1 em tempo real de Cálculo Rápido (60s). Entre na sala ${room.code} e jogue agora.`
+    ? `Duelo 1v1 em tempo real de ${game.name} (60s). Entre na sala ${room.code} e jogue agora.`
     : `Sala ${room.code} do duelo 1v1 em tempo real do NeuroSync.`
   const imageAlt = active
-    ? `${hostName} te desafiou para um duelo de Cálculo Rápido no NeuroSync`
-    : 'Duelo de Cálculo Rápido no NeuroSync'
+    ? `${hostName} te desafiou para um duelo de ${game.name} no NeuroSync`
+    : `Duelo de ${game.name} no NeuroSync`
   return {
     title,
     description,
@@ -125,6 +127,10 @@ function defaultIconHref() {
 export function buildDuelOgSvg(room, { iconHref } = {}) {
   const icon = iconHref ?? defaultIconHref()
   const active = isActiveDuel(room)
+  const game = resolveDuelGame(room.gameId)
+  const gameUpper = escapeXml(game.name.toUpperCase())
+  const badgeText = `1V1 · ${gameUpper} · 60S`
+  const badgeWidth = Math.max(338, Math.round(30 + badgeText.length * 11))
   const hostName = escapeXml(truncateName(room.host?.name ?? 'Alguém', 14).toUpperCase())
   const headlineTop = active ? hostName : 'DUELO 1V1'
   const headlineBottom =
@@ -149,8 +155,8 @@ export function buildDuelOgSvg(room, { iconHref } = {}) {
   <text x="154" y="92" font-family="Space Grotesk" font-weight="700" font-size="34" fill="#111827" letter-spacing="-0.5">NEUROSYNC</text>
   <text x="155" y="115" font-family="Inter" font-weight="700" font-size="12.5" fill="#2563eb" letter-spacing="2.1">BRAIN TRAINING · DUELO 1V1</text>
 
-  <rect x="70" y="148" width="338" height="36" rx="10" fill="#111827"/>
-  <text x="88" y="172" font-family="Inter" font-weight="700" font-size="13.5" fill="#facc15" letter-spacing="1.5">1V1 · CÁLCULO RÁPIDO · 60S</text>
+  <rect x="70" y="148" width="${badgeWidth}" height="36" rx="10" fill="#111827"/>
+  <text x="88" y="172" font-family="Inter" font-weight="700" font-size="13.5" fill="#facc15" letter-spacing="1.5">${escapeXml(badgeText)}</text>
 
   <text x="70" y="286" font-family="Space Grotesk" font-weight="700" font-size="76" fill="#111827" letter-spacing="-1.5">${headlineTop}</text>
 
@@ -158,8 +164,8 @@ export function buildDuelOgSvg(room, { iconHref } = {}) {
   <rect x="70" y="306" width="${active ? 540 : 520}" height="98" rx="16" fill="#2563eb" stroke="#000000" stroke-width="5"/>
   <text x="92" y="${active ? 375 : 369}" font-family="Space Grotesk" font-weight="700" font-size="${headlineBottomSize}" fill="#ffffff">${headlineBottom}</text>
 
-  <text x="70" y="455" font-family="Inter" font-weight="700" font-size="24" fill="#1f2937">Duelo 1v1 em tempo real de Cálculo Rápido.</text>
-  <text x="70" y="490" font-family="Inter" font-weight="700" font-size="16" fill="#4b5563">Mesma sequência de contas para os dois · 60 segundos · PBS decide.</text>
+  <text x="70" y="455" font-family="Inter" font-weight="700" font-size="24" fill="#1f2937">${escapeXml(game.description)}</text>
+  <text x="70" y="490" font-family="Inter" font-weight="700" font-size="16" fill="#4b5563">${escapeXml(game.ruleLine)}</text>
 
   <rect x="78" y="526" width="330" height="86" rx="16" fill="#000000"/>
   <rect x="70" y="518" width="330" height="86" rx="16" fill="#ffffff" stroke="#000000" stroke-width="5"/>

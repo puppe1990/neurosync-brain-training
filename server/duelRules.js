@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
+import { DUEL_GAME_IDS } from './duelGames.js'
 
-export const DUEL_GAME_IDS = ['math-rush']
+export { DUEL_GAME_IDS }
 export const DUEL_DURATION_SECONDS = 60
 export const DUEL_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 export const DUEL_COUNTDOWN_MS = 3000

@@ -50,6 +50,20 @@ test('buildInviteMeta switches to neutral copy for finished and expired rooms', 
   assert.equal(expired.title, finished.title)
 })
 
+test('buildInviteMeta uses the stroop game name and neutral copy when finished', () => {
+  const meta = buildInviteMeta(makeRoom({ gameId: 'stroop-test' }), 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Conflito de Cores (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Conflito de Cores/)
+  const finished = buildInviteMeta(
+    makeRoom({ gameId: 'stroop-test', status: 'finished' }),
+    'https://neurosync.example',
+  )
+  assert.equal(finished.title, 'Duelo de Conflito de Cores no NeuroSync · ABC234')
+})
+
 test('renderInviteHtml replaces title, Open Graph and Twitter tags with the invite preview', () => {
   const html = renderInviteHtml(template, makeRoom(), 'https://neurosync.example')
   assert.match(html, /<title>Lia Vega te desafiou no NeuroSync<\/title>/)
@@ -92,6 +106,20 @@ test('buildDuelOgSvg renders a branded invite with host, code, mode and icon', (
   assert.match(svg, /CÁLCULO RÁPIDO/)
   assert.match(svg, /data:image\/png;base64,AAAA/)
   assert.match(svg, /NEUROSYNC/)
+})
+
+test('buildDuelOgSvg renders stroop rooms and falls back to math for unknown games', () => {
+  const svg = buildDuelOgSvg(makeRoom({ gameId: 'stroop-test' }), {
+    iconHref: 'data:image/png;base64,AAAA',
+  })
+  assert.match(svg, /CONFLITO DE CORES/)
+  assert.match(svg, /Mesma sequência de cores/)
+  assert.doesNotMatch(svg, /CÁLCULO RÁPIDO/)
+
+  const fallback = buildDuelOgSvg(makeRoom({ gameId: 'chess' }), {
+    iconHref: 'data:image/png;base64,AAAA',
+  })
+  assert.match(fallback, /CÁLCULO RÁPIDO/)
 })
 
 test('buildDuelOgSvg handles finished rooms with a neutral headline', () => {

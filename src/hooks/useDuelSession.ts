@@ -16,12 +16,12 @@ import {
   submitDuelResult,
   subscribeDuelEvents,
   DUEL_FIXED_LEVEL,
-  DUEL_GAME_ID,
   type DuelPlayer,
   type DuelProgressInput,
   type DuelResultInput,
   type DuelRoom,
 } from '../lib/duelApi'
+import { DEFAULT_DUEL_GAME_ID } from '../lib/duelGames'
 import { buildInviteShareData, shareLinkFor } from '../lib/duelShare'
 
 export type DuelPhase = 'lobby' | 'room' | 'playing'
@@ -49,6 +49,7 @@ export function useDuelSession({ stats, initialCode, onPlayingChange }: UseDuelS
   const [phase, setPhase] = useState<DuelPhase>('lobby')
   const [room, setRoom] = useState<DuelRoom | null>(null)
   const [joinCode, setJoinCode] = useState((initialCode ?? '').toUpperCase())
+  const [createGameId, setCreateGameId] = useState(DEFAULT_DUEL_GAME_ID)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingResult, setPendingResult] = useState<DuelResultInput | null>(null)
@@ -148,10 +149,12 @@ export function useDuelSession({ stats, initialCode, onPlayingChange }: UseDuelS
     setCountdown(null)
   }
 
-  async function handleCreate() {
+  async function handleCreate(gameIdOverride?: string) {
     resetBeforeAttempt()
     try {
-      const created = await createDuel(stats.profile)
+      const created = await createDuel(stats.profile, {
+        gameId: gameIdOverride ?? createGameId,
+      })
       setMyPlayerId(readIdentity()?.id ?? null)
       setRoom(created)
       setCopied(false)
@@ -231,7 +234,8 @@ export function useDuelSession({ stats, initialCode, onPlayingChange }: UseDuelS
 
   function handleFinish(score: number, accuracy: number, timeSpentMs: number) {
     if (!roomCode) return
-    const sessionPbs = computeSessionPbs(DUEL_GAME_ID, score, accuracy, DUEL_FIXED_LEVEL, 'NORMAL')
+    const gameId = room?.gameId ?? DEFAULT_DUEL_GAME_ID
+    const sessionPbs = computeSessionPbs(gameId, score, accuracy, DUEL_FIXED_LEVEL, 'NORMAL')
     const input = { score, accuracy, sessionPbs, timeSpentMs }
     setPendingResult(input)
     setPhase('room')
@@ -255,7 +259,7 @@ export function useDuelSession({ stats, initialCode, onPlayingChange }: UseDuelS
 
   async function shareInvite() {
     if (!room) return
-    const shareData = buildInviteShareData(room.code, room.host.name)
+    const shareData = buildInviteShareData(room.code, room.host.name, room.gameId)
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share(shareData)
@@ -281,6 +285,8 @@ export function useDuelSession({ stats, initialCode, onPlayingChange }: UseDuelS
     room,
     joinCode,
     setJoinCode,
+    createGameId,
+    setCreateGameId,
     busy,
     error,
     pendingResult,

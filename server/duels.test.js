@@ -36,6 +36,17 @@ test('POST /api/v1/duels rejects unsupported games', async () => {
   })
 })
 
+test('POST /api/v1/duels accepts stroop-test rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Stroop')
+    const created = await createDuel(ctx, host, { gameId: 'stroop-test' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'stroop-test')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
 test('GET /api/v1/duels/:code reads a room publicly and normalizes lowercase codes', async () => {
   await withServer(async (ctx) => {
     const host = await registerPlayer(ctx, 'Host')
