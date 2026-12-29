@@ -8,6 +8,8 @@ import { motion } from 'motion/react'
 import { IconMap } from '../icons'
 import { Difficulty } from '../types'
 import { audio } from '../lib/audio'
+import { createSeededRandom, DUEL_LEVEL, type RandomSource } from '../lib/mathQuestions'
+import { generateGridMemoryRound } from '../lib/gridMemoryRound'
 
 interface GridMemoryProps {
   difficulty: Difficulty
@@ -19,6 +21,8 @@ interface GridMemoryProps {
     timeSpent: number,
     finalAdaptiveLevel?: number,
   ) => void
+  duelSeed?: number
+  onDuelProgress?: (progress: { solved: number; mistakes: number; score: number }) => void
 }
 
 type GameState = 'MEMORIZE' | 'PLAY' | 'FEEDBACK'
@@ -28,8 +32,11 @@ export default function GridMemory({
   initialAdaptiveLevel = 3,
   onLiveProgress,
   onFinish,
+  duelSeed,
+  onDuelProgress,
 }: GridMemoryProps) {
-  const [level, setLevel] = useState(initialAdaptiveLevel)
+  const isDuel = typeof duelSeed === 'number'
+  const [level, setLevel] = useState(() => (isDuel ? DUEL_LEVEL : initialAdaptiveLevel))
   const [sequence, setSequence] = useState<number[]>([])
   const [userSelection, setUserSelection] = useState<number[]>([])
   const [gameState, setGameState] = useState<GameState>('MEMORIZE')
@@ -37,13 +44,27 @@ export default function GridMemory({
   const [hits, setHits] = useState(0)
   const [streak, setStreak] = useState(0)
   const [attempts, setAttempts] = useState(0)
-  const [timeLeft, setTimeLeft] = useState(
-    difficulty === 'EASY' ? 75 : difficulty === 'HARD' ? 45 : difficulty === 'CHAMPION' ? 35 : 55,
+  const [timeLeft, setTimeLeft] = useState(() =>
+    isDuel
+      ? 60
+      : difficulty === 'EASY'
+        ? 75
+        : difficulty === 'HARD'
+          ? 45
+          : difficulty === 'CHAMPION'
+            ? 35
+            : 55,
   )
   const [startTime] = useState(Date.now())
   const [levelStartTime, setLevelStartTime] = useState(0)
   const timerHandleRef = useRef<number | null>(null)
   const finishedRef = useRef(false)
+  const scoreRef = useRef(0)
+  const solvedRef = useRef(0)
+  const mistakesRef = useRef(0)
+  const rngRef = useRef<RandomSource>(
+    typeof duelSeed === 'number' ? createSeededRandom(duelSeed) : Math.random,
+  )
 
   const gridSide = level <= 2 ? 3 : level <= 10 ? 4 : 5
   const totalCells = gridSide * gridSide
@@ -51,29 +72,19 @@ export default function GridMemory({
   const startRound = useCallback((targetLevel: number) => {
     if (timerHandleRef.current) clearTimeout(timerHandleRef.current)
 
-    const side = targetLevel <= 2 ? 3 : targetLevel <= 10 ? 4 : 5
-    const cells = side * side
-    const targetCount = Math.min(cells - 2, Math.max(3, 2 + Math.ceil(targetLevel * 0.6)))
-
-    const newSequence: number[] = []
-    while (newSequence.length < targetCount) {
-      const idx = Math.floor(Math.random() * cells)
-      if (!newSequence.includes(idx)) newSequence.push(idx)
-    }
-
-    setSequence(newSequence)
+    const round = generateGridMemoryRound(targetLevel, rngRef.current)
+    setSequence(round.sequence)
     setUserSelection([])
     setGameState('MEMORIZE')
 
-    const memorizeMs = Math.max(900, 2100 - targetLevel * 55 + targetCount * 80)
     timerHandleRef.current = window.setTimeout(() => {
       setGameState('PLAY')
       setLevelStartTime(Date.now())
-    }, memorizeMs)
+    }, round.memorizeMs)
   }, [])
 
   useEffect(() => {
-    startRound(initialAdaptiveLevel)
+    startRound(isDuel ? DUEL_LEVEL : initialAdaptiveLevel)
     return () => {
       if (timerHandleRef.current) clearTimeout(timerHandleRef.current)
     }
@@ -115,11 +126,19 @@ export default function GridMemory({
         const timeTaken = Date.now() - levelStartTime
         const isFast = timeTaken < 1400 + sequence.length * 180
         const jump = isFast ? 2 : 1
-        const nextLv = Math.min(20, level + jump)
-
-        setScore((s) => s + level * 15 * jump)
-        setLevel(nextLv)
+        const nextLv = isDuel ? DUEL_LEVEL : Math.min(20, level + jump)
+        scoreRef.current += level * 15 * jump
+        setScore(scoreRef.current)
+        solvedRef.current += 1
+        if (!isDuel) setLevel(nextLv)
         onLiveProgress?.({ adaptiveLevel: nextLv, streak: nextStreak })
+        if (isDuel) {
+          onDuelProgress?.({
+            solved: solvedRef.current,
+            mistakes: mistakesRef.current,
+            score: scoreRef.current,
+          })
+        }
         setGameState('FEEDBACK')
         timerHandleRef.current = window.setTimeout(() => {
           startRound(nextLv)
@@ -131,8 +150,16 @@ export default function GridMemory({
       audio.playWrong()
       setStreak(0)
       setGameState('FEEDBACK')
-      const nextLv = Math.max(1, level - 1)
-      setLevel(nextLv)
+      const nextLv = isDuel ? DUEL_LEVEL : Math.max(1, level - 1)
+      if (!isDuel) setLevel(nextLv)
+      mistakesRef.current += 1
+      if (isDuel) {
+        onDuelProgress?.({
+          solved: solvedRef.current,
+          mistakes: mistakesRef.current,
+          score: scoreRef.current,
+        })
+      }
       timerHandleRef.current = window.setTimeout(() => {
         startRound(nextLv)
       }, 950)
@@ -142,16 +169,24 @@ export default function GridMemory({
   return (
     <div className="flex flex-col items-center max-w-sm mx-auto w-full">
       <div className="w-full flex justify-between items-center mb-4 sm:mb-6 gap-2">
-        <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
-          <div className="flex items-center gap-2">
-            <IconMap.Timer size={14} className="text-brand-gold" />
-            <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+        <div className="flex flex-col gap-1">
+          <div className="bg-black text-white px-3 py-1.5 sm:px-4 sm:py-2 border-2 border-black rounded-lg shadow-[3px_3px_0_0_#2563eb] sm:shadow-[4px_4px_0_0_#2563eb]">
+            <div className="flex items-center gap-2">
+              <IconMap.Timer size={14} className="text-brand-gold" />
+              <span className="font-black text-lg sm:text-xl italic tabular-nums">{timeLeft}s</span>
+            </div>
           </div>
+          {isDuel && (
+            <div className="text-[9px] font-black uppercase text-brand-gold bg-black px-2 py-0.5 rounded border border-black flex items-center gap-1">
+              <IconMap.Zap size={10} />
+              Duelo 1v1
+            </div>
+          )}
         </div>
 
         <div className="bg-brand-gold border-[3px] sm:border-4 border-black px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg text-center">
           <span className="block text-[9px] font-black uppercase leading-none text-black/70">
-            Adaptativo
+            {isDuel ? 'Duelo' : 'Adaptativo'}
           </span>
           <span className="font-black text-xs sm:text-base tabular-nums">
             Nv. {level} · {gridSide}×{gridSide}

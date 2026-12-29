@@ -18,6 +18,13 @@ export const DUEL_GAMES = {
     description: 'Duelo 1v1 em tempo real de Conflito de Cores.',
     ruleLine: 'Mesma sequência de cores para os dois · 60 segundos · PBS decide.',
   },
+  'grid-memory': {
+    id: 'grid-memory',
+    name: 'Memória Visual',
+    sequenceLabel: 'padrões',
+    description: 'Duelo 1v1 em tempo real de Memória Visual.',
+    ruleLine: 'Mesma sequência de padrões para os dois · 60 segundos · PBS decide.',
+  },
 }
 
 export const DUEL_GAME_IDS = Object.keys(DUEL_GAMES)

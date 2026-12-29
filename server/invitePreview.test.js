@@ -64,6 +64,22 @@ test('buildInviteMeta uses the stroop game name and neutral copy when finished',
   assert.equal(finished.title, 'Duelo de Conflito de Cores no NeuroSync · ABC234')
 })
 
+test('buildInviteMeta and OG use grid-memory copy', () => {
+  const room = makeRoom({ gameId: 'grid-memory' })
+  const meta = buildInviteMeta(room, 'https://neurosync.example')
+  assert.equal(
+    meta.description,
+    'Duelo 1v1 em tempo real de Memória Visual (60s). Entre na sala ABC234 e jogue agora.',
+  )
+  assert.match(meta.imageAlt, /Memória Visual/)
+  const finished = buildInviteMeta({ ...room, status: 'finished' }, 'https://neurosync.example')
+  assert.equal(finished.title, 'Duelo de Memória Visual no NeuroSync · ABC234')
+  const svg = buildDuelOgSvg(room, { iconHref: 'data:image/png;base64,AAAA' })
+  assert.match(svg, /MEMÓRIA VISUAL/)
+  assert.match(svg, /Mesma sequência de padrões/)
+  assert.match(svg, /Duelo 1v1 em tempo real de Memória Visual\./)
+})
+
 test('renderInviteHtml replaces title, Open Graph and Twitter tags with the invite preview', () => {
   const html = renderInviteHtml(template, makeRoom(), 'https://neurosync.example')
   assert.match(html, /<title>Lia Vega te desafiou no NeuroSync<\/title>/)

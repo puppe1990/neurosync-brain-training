@@ -47,6 +47,17 @@ test('POST /api/v1/duels accepts stroop-test rooms', async () => {
   })
 })
 
+test('POST /api/v1/duels accepts grid-memory rooms', async () => {
+  await withServer(async (ctx) => {
+    const host = await registerPlayer(ctx, 'Host Memória')
+    const created = await createDuel(ctx, host, { gameId: 'grid-memory' })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.room.gameId, 'grid-memory')
+    assert.equal(created.body.room.durationSeconds, 60)
+    assert.equal(created.body.room.status, 'waiting')
+  })
+})
+
 test('GET /api/v1/duels/:code reads a room publicly and normalizes lowercase codes', async () => {
   await withServer(async (ctx) => {
     const host = await registerPlayer(ctx, 'Host')

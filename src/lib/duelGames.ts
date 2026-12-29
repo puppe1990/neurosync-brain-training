@@ -36,6 +36,15 @@ export const DUEL_GAMES: DuelGameDefinition[] = [
     ruleSummary: 'Mesma sequência de cores para os dois · 60 segundos · PBS decide.',
     sequenceLabel: 'cores',
   },
+  {
+    id: 'grid-memory',
+    name: 'Memória Visual',
+    category: 'Memória',
+    icon: 'Grid3X3',
+    tagline: 'Memorize e reproduza os padrões da grade.',
+    ruleSummary: 'Mesma sequência de padrões para os dois · 60 segundos · PBS decide.',
+    sequenceLabel: 'padrões',
+  },
 ]
 
 export function findDuelGame(gameId?: string | null): DuelGameDefinition {

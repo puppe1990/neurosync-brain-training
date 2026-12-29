@@ -85,6 +85,23 @@ test('DuelView picks Conflito de Cores in the lobby and creates a stroop room', 
   assert.match(shareCalls[0].text ?? '', /Conflito de Cores/)
 })
 
+test('DuelView picks Memória Visual in the lobby and creates a grid-memory room', async () => {
+  writeIdentity({ id: 'p_me', token: 'ns_tok' })
+  const calls = mockFetch((url) => {
+    if (url === '/api/v1/duels')
+      return jsonResponse({ room: makeRoom({ gameId: 'grid-memory' }) }, 201)
+    return jsonResponse({ error: 'rota inesperada' }, 404)
+  })
+
+  render(<DuelView stats={makeStats()} onExit={() => {}} renderGame={DuelGameStub} />)
+  fireEvent.click(screen.getByRole('button', { name: /Memória Visual/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar sala' }))
+
+  await waitFor(() => assert.ok(screen.getByText('ABC234')))
+  assert.deepEqual(JSON.parse(String(calls[0].init?.body)), { gameId: 'grid-memory' })
+  assert.ok(screen.getAllByText(/Memória Visual/).length >= 1)
+})
+
 test('DuelView joins a room by code and shows both players with Iniciar duelo', async () => {
   writeIdentity({ id: 'p_me', token: 'ns_tok' })
   const ready = makeRoom({

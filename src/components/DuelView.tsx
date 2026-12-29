@@ -11,6 +11,7 @@ import { DUEL_FIXED_LEVEL } from '../lib/duelApi'
 import { useDuelSession } from '../hooks/useDuelSession'
 import MathRush from './MathRush'
 import StroopTest from './StroopTest'
+import GridMemory from './GridMemory'
 import DuelLobby from './DuelLobby'
 import DuelPlayingPanel, { type DuelGameProps } from './DuelPlayingPanel'
 import DuelRoomPanel from './DuelRoomPanel'
@@ -29,6 +30,17 @@ function renderDefaultDuelGame({ gameId, duelSeed, onFinish, onDuelProgress }: D
   if (gameId === 'stroop-test') {
     return (
       <StroopTest
+        difficulty="NORMAL"
+        initialAdaptiveLevel={DUEL_FIXED_LEVEL}
+        duelSeed={duelSeed}
+        onFinish={onFinish}
+        onDuelProgress={onDuelProgress}
+      />
+    )
+  }
+  if (gameId === 'grid-memory') {
+    return (
+      <GridMemory
         difficulty="NORMAL"
         initialAdaptiveLevel={DUEL_FIXED_LEVEL}
         duelSeed={duelSeed}
